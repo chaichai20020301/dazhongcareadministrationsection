@@ -125,7 +125,7 @@ tr.row:hover{background:#f3efe6}
 .dg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
 .dg.two{grid-template-columns:repeat(2,1fr)}
 @media(max-width:1000px){.dg,.dg.two{grid-template-columns:1fr}}
-.dp h3{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.dp h3{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .dcnt{font-style:normal;background:var(--g3);color:var(--g);border-radius:10px;padding:0 9px;font-size:13px}
 .dsub{font-size:12.5px;color:var(--sub);margin-bottom:6px}
 .dl{list-style:none;margin:0;padding:0;max-height:360px;overflow-y:auto}
@@ -139,6 +139,26 @@ tr.row:hover{background:#f3efe6}
 @media(max-width:900px){.fun{grid-template-columns:repeat(4,1fr)}}
 .fb{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 6px;cursor:pointer;text-align:center;border-top:4px solid var(--fc,#999)}
 .fb b{display:block;font-size:24px;color:var(--fc,#333)}.fb span{font-size:12.5px;color:var(--sub)}
+.fb,.dp,.mt{transition:transform .18s,box-shadow .18s}
+.fb:hover{transform:translateY(-3px);box-shadow:0 6px 14px rgba(60,80,50,.12)}
+.dp:hover{box-shadow:0 6px 18px rgba(60,80,50,.08)}
+.dli{transition:background .15s,padding-left .15s}.dli:hover{padding-left:10px}
+.fbar{display:block;height:4px;border-radius:3px;background:var(--fc,#999);opacity:.55;margin:6px auto 0;width:var(--w,0%);min-width:3px;transform-origin:left}
+.dash-anim .fb{animation:rise .45s both;animation-delay:calc(var(--i)*60ms)}
+.dash-anim .fbar{animation:grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*60ms + 150ms)}
+.dash-anim .dg>.dp{animation:rise .5s both}
+.dash-anim .dg:nth-of-type(1)>.dp:nth-child(1){animation-delay:.35s}.dash-anim .dg:nth-of-type(1)>.dp:nth-child(2){animation-delay:.45s}.dash-anim .dg:nth-of-type(1)>.dp:nth-child(3){animation-delay:.55s}
+.dash-anim .dg:nth-of-type(2)>.dp:nth-child(1){animation-delay:.65s}.dash-anim .dg:nth-of-type(2)>.dp:nth-child(2){animation-delay:.75s}
+.dash-anim .dg:nth-of-type(3)>.dp{animation-delay:.85s}
+.dash-anim .dli{animation:rise .35s both;animation-delay:calc(.5s + var(--i,0)*40ms)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.dash-anim *{animation:none!important}.fb,.dp,.mt{transition:none}}
+.lay1{display:grid;grid-template-columns:minmax(280px,1fr) 2fr;gap:12px;align-items:start}
+.lcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lay1 .fun{grid-template-columns:repeat(4,1fr);margin:0}
+.dash-anim .lcol>.dp{animation:rise .5s both;animation-delay:calc(.3s + var(--k,0)*.1s)}
+.dash-anim .lcol>.dp:nth-child(2){--k:1}.dash-anim .lcol>.dp:nth-child(3){--k:2}.dash-anim .lcol>.dp:nth-child(4){--k:3}
+@media(max-width:1000px){.lay1{grid-template-columns:1fr}}
 .mtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mt{background:#faf7ee;border-radius:10px;padding:10px;text-align:center}.mt b{display:block;font-size:22px}.mt span{font-size:12.5px;color:var(--sub)}.mt small{display:block;color:var(--sub);font-size:11.5px}
 .nbox.need{outline:3px solid #f3b341;border-radius:12px;animation:rise .3s both}
@@ -590,13 +610,18 @@ function filtered(){
 }
 /* ---------- 儀表板 ---------- */
 const STUCK_DAYS=7;   // 同一個階段停留超過幾天，列入「停滯提醒」（要調整就改這個數字）
-let DASH_ROOM="",DASH_PICK=false;   // DASH_PICK＝使用者有自己點過房型，才固定住；沒點過就自動選第一個有人在等的房型
+let DASH_ROOM="",DASH_PICK=false,DASH_ANIM=true;   // DASH_ANIM＝剛進入儀表板的第一次繪製才播動畫，之後換房型等重繪不再閃
+   // DASH_PICK＝使用者有自己點過房型，才固定住；沒點過就自動選第一個有人在等的房型
 const dsince=x=>{if(!x)return null;const d=/^\d{4}-\d\d-\d\d$/.test(x)?new Date(x+"T00:00:00"):new Date(x);return isNaN(d)?null:Math.max(0,Math.floor((Date.now()-d)/864e5))};
 const phoneOf=r=>r.mobile||r.phone||"";
 const telA=r=>phoneOf(r)?`<a href="tel:${esc(phoneOf(r).replace(/[^\d+]/g,""))}" onclick="event.stopPropagation()">${esc(phoneOf(r))}</a>`:"";
-const dli=(r,right)=>`<li class="dli" onclick="openRow('${r.id}')"><div><b>${esc(r.elderName||"（未填）")}</b> ${obsBadge(r)}<br><small>${esc(r.visitorName||"")} ${telA(r)}</small></div><div class="dr2">${right||""}</div></li>`;
-const dlist=(arr,fn,empty,more)=>arr.length?`<ul class="dl">${arr.slice(0,more||8).map(fn).join("")}</ul>${arr.length>(more||8)?`<div class="dmore">還有 ${arr.length-(more||8)} 筆，請到「預約清單」查看</div>`:""}`:`<div class="dempty">${empty}</div>`;
-const dpanel=(title,sub,body,cnt)=>`<div class="panel dp"><h3>${title}${cnt!=null?`<em class="dcnt">${cnt}</em>`:""}</h3>${sub?`<div class="dsub">${sub}</div>`:""}${body}</div>`;
+const dli=(r,right,i)=>`<li class="dli" style="--i:${i||0}" onclick="openRow('${r.id}')"><div><b>${esc(r.elderName||"（未填）")}</b> ${obsBadge(r)}<br><small>${esc(r.visitorName||"")} ${telA(r)}</small></div><div class="dr2">${right||""}</div></li>`;
+const dlist=(arr,fn,empty,more)=>arr.length?`<ul class="dl">${arr.slice(0,more||8).map((x,i)=>fn(x,i).replace("--i:0","--i:"+i)).join("")}</ul>${arr.length>(more||8)?`<div class="dmore">還有 ${arr.length-(more||8)} 筆，請到「預約清單」查看</div>`:""}`:`<div class="dempty">${empty}</div>`;
+const dpanel=(title,sub,body,cnt)=>`<div class="panel dp"><h3${sub?` title="${String(sub).replace(/"/g,"&quot;")}"`:""}>${title}${cnt!=null?`<em class="dcnt">${cnt}</em>`:""}</h3>${body}</div>`;
+function dashLayout(P){
+  const two=(a,b)=>(a||b)?`<div class="dg two">${a}${b}</div>`:"";
+  return `<div class="lay1"><div class="lcol">${P.A}${P.B}${P.C}</div><div class="lcol">${P.fun}${P.W}${P.D}${two(P.E,P.F)}</div></div>`;
+}
 function goStatus(s){setStatusF(s);tab("list")}
 function dashRoom(i){DASH_ROOM=PRICE.rooms[i]?PRICE.rooms[i].name:"";DASH_PICK=true;drawDash()}
 function drawDash(){
@@ -605,37 +630,45 @@ function drawDash(){
   const ymOf=d=>String(d||"").slice(0,7),now=new Date(),cm=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"),pd=new Date(now.getFullYear(),now.getMonth()-1,1),pm=pd.getFullYear()+"-"+String(pd.getMonth()+1).padStart(2,"0");
   // 漏斗：各階段人數
   const fs=["初步參訪","控床聯絡","等待床位中","護理聯絡","家屬討論中","已安排床位","已入住"];
-  const fun=`<div class="fun">${fs.map(s=>`<button type="button" class="fb" style="--fc:var(${SC[s]})" onclick="goStatus('${s}')"><b>${ROWS.filter(r=>r.status===s).length}</b><span>${s}</span></button>`).join("")}</div>`;
+  const fn=fs.map(s=>ROWS.filter(r=>r.status===s).length),fmax=Math.max(1,...fn);
+  const fun=`<div class="fun">${fs.map((s,i)=>`<button type="button" class="fb" style="--fc:var(${SC[s]});--i:${i}" onclick="goStatus('${s}')"><b data-n="${fn[i]}">${fn[i]}</b><span>${s}</span><i class="fbar" style="--w:${Math.round(fn[i]/fmax*80)}%"></i></button>`).join("")}</div>`;
   // 今日參訪
   const tv=op.filter(r=>vDate(r)===t).sort((x,y)=>(x.wantSlot||"")<(y.wantSlot||"")?-1:1);
-  const A=dpanel("今日參訪名單","今天要來參訪的家屬",dlist(tv,r=>dli(r,`<span class="tag">${esc(r.wantSlot||"時段未填")}</span>`),"今天沒有安排參訪"),tv.length);
+  const A=dpanel("今日參訪名單","今天要來參訪的家屬",dlist(tv,(r,i)=>dli(r,`<span class="tag">${esc(r.wantSlot||"時段未填")}</span>`),"今天沒有安排參訪"),tv.length);
   // 感謝電話
   const th=op.filter(r=>vDate(r)&&vDate(r)<=t&&!String(r.thankCall||"").trim()).sort((x,y)=>vDate(x)<vDate(y)?-1:1);
-  const B=dpanel("感謝電話還沒打","參訪日已到或已過，還沒標記感謝電話",dlist(th,r=>dli(r,`<small>${dsince(vDate(r))===0?"今天參訪":dsince(vDate(r))+" 天前參訪"}</small>`),"都處理好了 ✓"),th.length);
+  const B=dpanel("感謝電話還沒打","參訪日已到或已過，還沒標記感謝電話",dlist(th,(r,i)=>dli(r,`<small>${dsince(vDate(r))===0?"今天參訪":dsince(vDate(r))+" 天前參訪"}</small>`),"都處理好了 ✓"),th.length);
   // 停滯提醒
   const stuck=op.filter(r=>r.status!=="等待床位中").map(r=>({r,d:dsince(STSINCE[r.id]||r.createdAt)})).filter(x=>x.d!=null&&x.d>=STUCK_DAYS).sort((x,y)=>y.d-x.d);
-  const C=dpanel("停滯提醒",`同一個狀態超過 ${STUCK_DAYS} 天沒有進展`,dlist(stuck,x=>dli(x.r,`${pill(x.r.status)}<b>${x.d} 天</b>`),"沒有卡住的案子 ✓"),stuck.length);
+  const C=dpanel("停滯提醒",`同一個狀態超過 ${STUCK_DAYS} 天沒有進展`,dlist(stuck,(x,i)=>dli(x.r,`${pill(x.r.status)}<b>${x.d} 天</b>`),"沒有卡住的案子 ✓"),stuck.length);
   // 等待床位：依房型篩選
   const wt=ROWS.filter(r=>r.status==="等待床位中"),acc=r=>(r.waitRoom||r.roomType||"").split("、").filter(Boolean),rooms=PRICE.rooms.map(x=>x.name);
   const cnt={};rooms.forEach(n=>cnt[n]=wt.filter(r=>acc(r).includes(n)).length);
   if(!DASH_PICK||!(DASH_ROOM in cnt))DASH_ROOM=rooms.find(n=>cnt[n]>0)||rooms[0]||"";
   const hit=wt.filter(r=>acc(r).includes(DASH_ROOM)).sort((x,y)=>(x.waitSince||"9")<(y.waitSince||"9")?-1:1);
   const chips=`<div class="schips" style="margin:6px 0 4px">${rooms.map((n,i)=>`<button class="ch${n===DASH_ROOM?" on":""}" onclick="dashRoom(${i})">${esc(n)}<em>${cnt[n]}</em></button>`).join("")}</div>`;
-  const W=dpanel("等待床位：哪個房型空出來，可以打給誰",`點房型，看可以接受這個房型的家屬（等最久的在前面）。共 ${wt.length} 人在等`,chips+dlist(hit,r=>dli(r,`${LAST[r.id]&&LAST[r.id].res?`<span class="tag res${NOTE_BAD.includes(LAST[r.id].res)?" bad":""}">${esc(LAST[r.id].res)}</span>`:""}<small>等 ${dsince(r.waitSince)==null?"—":dsince(r.waitSince)} 天・${esc(acc(r).join("、"))}</small>`),`沒有人在等「${esc(DASH_ROOM)}」`,10),wt.length);
+  const W=dpanel("等待床位：哪個房型空出來，可以打給誰",`點房型，看可以接受這個房型的家屬（等最久的在前面）。共 ${wt.length} 人在等`,chips+dlist(hit,(r,i)=>dli(r,`${LAST[r.id]&&LAST[r.id].res?`<span class="tag res${NOTE_BAD.includes(LAST[r.id].res)?" bad":""}">${esc(LAST[r.id].res)}</span>`:""}<small>等 ${dsince(r.waitSince)==null?"—":dsince(r.waitSince)} 天・${esc(acc(r).join("、"))}</small>`),`沒有人在等「${esc(DASH_ROOM)}」`,10),wt.length);
   // 已安排床位待入住
   const bd=ROWS.filter(r=>r.status==="已安排床位").sort((x,y)=>(x.stayStart||x.expectedStay||"9")<(y.stayStart||y.expectedStay||"9")?-1:1);
-  const D=dpanel("已安排床位，待入住","床位已安排好、還沒入住的個案",dlist(bd,r=>dli(r,`<small>${r.bedNo?"床 "+esc(r.bedNo)+"・":""}${esc(r.stayStart||r.expectedStay||"入住日未填")}</small>`),"目前沒有"),bd.length);
-  let M="";
+  const D=dpanel("已安排床位，待入住","床位已安排好、還沒入住的個案",dlist(bd,(r,i)=>dli(r,`<small>${r.bedNo?"床 "+esc(r.bedNo)+"・":""}${esc(r.stayStart||r.expectedStay||"入住日未填")}</small>`),"目前沒有"),bd.length);
+  let M=[];
   if(mgr){
     const ob=op.filter(r=>["留意","高風險","建議不收"].includes(r.obsLevel)).sort((x,y)=>(x.obsLevel==="高風險"?0:1)-(y.obsLevel==="高風險"?0:1));
-    const E=dpanel("參訪觀察：留意／高風險","進行中、需要各單位提前留意的個案（僅主管看得到）",dlist(ob,r=>dli(r,`<small>${esc((r.obsTags||"").split("、").filter(Boolean).slice(0,3).join("、"))}</small>`),"目前沒有"),ob.length);
+    const E=dpanel("參訪觀察：留意／高風險","進行中、需要各單位提前留意的個案（僅主管看得到）",dlist(ob,(r,i)=>dli(r,`<small>${esc((r.obsTags||"").split("、").filter(Boolean).slice(0,3).join("、"))}</small>`),"目前沒有"),ob.length);
     const nM=m=>ROWS.filter(r=>ymOf(r.createdAt)===m).length,vM=m=>ROWS.filter(r=>ymOf(r.visitDate)===m).length,iM=m=>ROWS.filter(r=>r.status==="已入住"&&ymOf(STSINCE[r.id]||r.createdAt)===m).length,gM=m=>ROWS.filter(r=>r.status==="放棄"&&ymOf(STSINCE[r.id]||r.createdAt)===m).length;
     const cv=m=>{const a=iM(m),b=gM(m);return a+b?Math.round(a/(a+b)*100)+"%":"—"};
-    const tile=(l,f)=>`<div class="mt"><b>${f(cm)}</b><span>${l}</span><small>上月 ${f(pm)}</small></div>`;
-    const F=dpanel("本月數字","與上月比較（僅主管看得到）",`<div class="mtiles">${tile("新增參訪",nM)}${tile("實際參訪",vM)}${tile("入住",iM)}${tile("放棄",gM)}${tile("結案轉換率",cv)}</div><div class="dsub" style="margin-top:8px">結案轉換率＝入住 ÷（入住＋放棄）；入住、放棄以「換成那個狀態的月份」計。</div>`);
-    M=`<div class="dg two">${E}${F}</div>`;
+    const tile=(l,f)=>`<div class="mt"${l==="結案轉換率"?' title="入住 ÷（入住＋放棄）；入住、放棄以換成那個狀態的月份計"':""}><b>${f(cm)}</b><span>${l}</span><small>上月 ${f(pm)}</small></div>`;
+    const F=dpanel("本月數字","與上月比較（僅主管看得到）",`<div class="mtiles">${tile("新增參訪",nM)}${tile("實際參訪",vM)}${tile("入住",iM)}${tile("放棄",gM)}${tile("結案轉換率",cv)}</div>`);
+    M=[E,F];
   }
-  box.innerHTML=fun+`<div class="dg">${A}${B}${C}</div><div class="dg two">${W}${D}</div>`+M;
+  const go=DASH_ANIM&&!matchMedia("(prefers-reduced-motion:reduce)").matches;DASH_ANIM=false;
+  box.classList.toggle("dash-anim",go);
+  box.innerHTML=dashLayout({fun,A,B,C,W,D,E:M[0]||"",F:M[1]||""});
+  if(go)box.querySelectorAll(".fb b[data-n]").forEach((b,i)=>countUp(b,+b.dataset.n,i*60));
+}
+function countUp(el,to,delay){
+  if(!to)return;const t0=performance.now()+delay;el.textContent="0";
+  (function step(now){const k=Math.min(1,Math.max(0,(now-t0)/700));el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)})(performance.now());
 }
 function lastHtml(id){
   const l=LAST[id];if(!l)return '<small style="color:var(--sub)">尚無紀錄</small>';
@@ -1278,7 +1311,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#nm").classList.contains(
 function tab(t){
   $$(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
   $("#v-dash").style.display=t==="dash"?"":"none";$("#v-list").style.display=t==="list"?"":"none";$("#v-stats").style.display=t==="stats"?"":"none";
-  if(t==="dash")drawDash();if(t==="stats")drawStats();
+  if(t==="dash"){DASH_ANIM=true;drawDash()}if(t==="stats")drawStats();
 }
 function bars(obj,colorFn){
   const e=Object.entries(obj).filter(x=>x[1]>0),mx=Math.max(1,...e.map(x=>x[1]));
