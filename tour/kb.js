@@ -51,7 +51,8 @@ function drawKb() {
     return;
   }
   const nav = `<div class="schips kb-nav">${KB_VIEWS.map(([k, l]) => `<button type="button" class="ch${KB.view === k ? " on" : ""}" onclick="kbView('${k}')">${l}${k === "todo" ? `<em>${kbTodos().length}</em>` : ""}</button>`).join("")}</div>`;
-  box.innerHTML = nav + ({ flow: kbFlow, chart: kbChart, types: kbTypes, fee: kbFee, who: kbWho, tpl: kbTpl, todo: kbTodo }[KB.view])();
+  box.innerHTML = nav + ({ flow: kbFlow, chart: kbChart, types: kbTypes, fee: kbFee, who: kbWho, tpl: kbTpl, todo: kbTodo }[KB.view])()
+    + (KB.canEdit && !KB.edit ? `<label class="btn btn-o btn-sm">用資料檔更新內容<input type="file" accept=".json,application/json" onchange="kbImport(this)" hidden></label>` : "");
 }
 function kbView(v) { KB.view = v; KB.edit = ""; drawKb(); }
 function kbOpen(id) { KB.view = "flow"; KB.stage = id; KB.edit = ""; drawKb(); window.scrollTo({ top: 0 }); }
@@ -184,6 +185,9 @@ function kbSaveTpl(i) {
   kbSave("templates", "-", a);
 }
 
+const KB_NAMES = { admissionTypes: "入住類型", whereToLook: "去哪查", whoToAsk: "找誰", templates: "範本", forms: "表單", flow: "分工動線圖", decisionChart: "體檢與入住判斷" };
+const kbName = it => it.block === "stages" ? `流程 ${it.key}　${it.content.name}` : KB_NAMES[it.block] || it.block;
+
 async function kbImport(input) {
   const file = input.files && input.files[0]; if (!file) return;
   try {
@@ -191,8 +195,14 @@ async function kbImport(input) {
     if (!d.stages) throw new Error("這不是知識樹的資料檔");
     const items = d.stages.map(s => ({ block: "stages", key: String(s.id), content: s }));
     ["admissionTypes", "whereToLook", "whoToAsk", "templates", "forms", "flow", "decisionChart"].forEach(k => { if (d[k]) items.push({ block: k, key: "-", content: d[k] }); });
-    const r = await kbApi("kb.import", { items, by: lsGet("tour_who") || "主管" });
+    // 已經有內容時：只更新跟檔案不一樣的區塊，先列出來讓主管確認
+    const update = !!(KB.items && KB.items.length);
+    const changed = update ? items.filter(it => JSON.stringify(kbGet(it.block, it.key)) !== JSON.stringify(it.content)) : items;
+    if (!changed.length) return toast("內容跟資料檔一樣，不用更新");
+    if (update && !window.confirm(`以下 ${changed.length} 個區塊會換成資料檔的內容（你在畫面上改過的字也會被蓋掉）：\n\n${changed.map(kbName).join("\n")}\n\n要更新嗎？`)) return;
+    const r = await kbApi("kb.import", { items: changed, overwrite: update, by: lsGet("tour_who") || "主管" });
     if (!r.ok) throw new Error(r.error);
-    toast("匯入完成"); kbLoad();
+    toast(update ? `已更新 ${changed.length} 個區塊` : "匯入完成"); kbLoad();
   } catch (e) { toast("匯入失敗：" + (e.message || e)); }
+  finally { input.value = ""; }
 }
