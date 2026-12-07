@@ -373,7 +373,40 @@ tr.row:hover{background:#F3F6EC}
 .say-off .say{display:none}
 .sayend{grid-column:1/-1}
 .so.msg{background:#f1f7ee;border-color:#c9d8c4;color:#2f6b4f}
+.fee-wrap{display:grid;grid-template-columns:3fr 2fr;gap:12px;align-items:start}
+@media(max-width:900px){.fee-wrap{grid-template-columns:1fr}}
+.fee-form h4{margin:14px 0 6px;color:var(--g);font-size:14px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:10px 0}
+.fee-out{position:sticky;top:12px}
+.fee-lines{list-style:none;margin:0;padding:0}.fee-lines li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fee-lines small{display:block;color:var(--sub);font-size:12.5px}.fee-lines span{font-weight:700;white-space:nowrap}
+.fee-total{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0}.fee-total b{font-size:26px;color:var(--g)}
+.fee-alert{background:#fdecea;border:2px solid var(--red);border-radius:12px;padding:12px 14px;margin-bottom:10px;color:var(--red);font-size:14.5px;font-weight:700}.fee-alert b{display:block;font-size:19px}.fee-alert b::before{content:'⚠️ '}
+.fee-note{font-size:12.5px;color:var(--sub);margin-bottom:6px}
+.fee-out .btn{margin-top:6px;width:100%}
+.kb-nav{margin-bottom:12px}#v-kb .panel{margin-bottom:12px}#v-kb h4{margin:12px 0 6px;color:var(--g);font-size:14px}
+.kb-eb{float:right;margin-left:8px}
+.kb-head{display:flex;align-items:center;gap:18px}.kb-head>div{flex:1;min-width:0}.kb-art{width:170px;height:170px;object-fit:contain;flex:none}
+@media(max-width:600px){.kb-head{flex-direction:column;text-align:center}.kb-art{width:140px;height:140px}.kb-head>div{width:100%}}
+.kb-steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.kb-step{flex:1 0 96px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px 6px;cursor:pointer;font-size:12.5px}
+.kb-step b{display:block;font-size:18px;color:var(--g)}.kb-step.on{background:var(--g);color:#fff}.kb-step.on b{color:#fff}
+.kb-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+.kb-ul{margin:0;padding-left:20px}.kb-ul li{margin-bottom:5px}.kb-none{color:var(--sub)}
+.kb-todo{background:#ffe08a;color:#6b4300;font-weight:700;border-radius:4px;padding:0 4px}
+.kb-faq{border-bottom:1px solid var(--line);padding:8px 0}.kb-faq summary{cursor:pointer;font-weight:700}.kb-faq p{margin:8px 0}
+.kb-scroll{overflow-x:auto}
+.kb-table{width:100%;border-collapse:collapse;font-size:14px}.kb-table th,.kb-table td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+.kb-lane{border-collapse:separate;border-spacing:6px;min-width:900px;font-size:12.5px;table-layout:fixed;width:100%}.kb-lane th{color:var(--g);text-align:center}.kb-lane tbody th{width:96px}
+.kb-lane td{background:var(--g3);border-radius:8px;vertical-align:middle;text-align:center}.kb-lane button{width:100%;border:1px solid var(--g);background:var(--card);border-radius:8px;padding:6px 4px;cursor:pointer;font-size:12.5px}
+.kb-node{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}.kb-node.start{border-color:var(--g);font-weight:700}.kb-node.ok{background:var(--g3);border-color:var(--g)}.kb-node.bad{background:#fdecea;border-color:#e4b9b1}
+.kb-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kb-pre{white-space:pre-wrap;font-family:inherit;background:#faf7ee;border-radius:10px;padding:12px;font-size:13.5px;max-height:320px;overflow:auto;margin-bottom:8px}
+.kb-link{border:none;background:none;color:var(--g);text-decoration:underline;cursor:pointer;text-align:left;font-weight:700}
+.kb-act{display:flex;gap:8px;margin-top:10px}#v-kb textarea{width:100%;line-height:1.5}
+@media(max-width:800px){.kb-grid,.kb-two{grid-template-columns:1fr}}
 </style>
+<script src="fees.js?v=3"></script><script src="fee-ui.js?v=5"></script><script src="kb.js?v=2"></script>
 <link rel="stylesheet" href="../assets/common/motion.css?v=2"><script defer src="../assets/common/motion.js?v=2"></script>
 </head>
 <body>
@@ -384,7 +417,7 @@ tr.row:hover{background:#F3F6EC}
     <div class="who">承辦人 <input id="who" placeholder="輸入姓名"></div>
     <button class="btn btn-w btn-sm" onclick="openRow(null)"><i class="v-ico" style="--ico:url(../assets/common/icon-plus.webp)"></i>新增紀錄</button>
   </div>
-  <div class="tabs"><button class="tab on" data-t="dash" onclick="tab('dash')"><i class="v-ico" style="--ico:url(../assets/common/icon-info.webp)"></i>儀表板</button><button class="tab" data-t="list" onclick="tab('list')"><i class="v-ico" style="--ico:url(../assets/common/icon-note.webp)"></i>預約清單</button><button class="tab" data-t="stats" onclick="tab('stats')"><i class="v-ico" style="--ico:url(../assets/common/icon-chart.webp)"></i>統計</button></div>
+  <div class="tabs"><button class="tab on" data-t="dash" onclick="tab('dash')"><i class="v-ico" style="--ico:url(../assets/common/icon-info.webp)"></i>儀表板</button><button class="tab" data-t="list" onclick="tab('list')"><i class="v-ico" style="--ico:url(../assets/common/icon-note.webp)"></i>預約清單</button><button class="tab" data-t="fee" onclick="tab('fee')"><i class="v-ico" style="--ico:url(../assets/tour/icon-money.webp)"></i>費用試算</button><button class="tab" data-t="kb" onclick="tab('kb')"><i class="v-ico" style="--ico:url(../assets/tour/icon-checklist.webp)"></i>知識樹</button><button class="tab" data-t="stats" onclick="tab('stats')"><i class="v-ico" style="--ico:url(../assets/common/icon-chart.webp)"></i>統計</button></div>
 </div>
 
 <main>
@@ -405,6 +438,8 @@ tr.row:hover{background:#F3F6EC}
     <div class="cards" id="cards"></div>
   </div>
 
+  <div id="v-fee" style="display:none"></div>
+  <div id="v-kb" style="display:none"></div>
   <div id="v-stats" style="display:none"></div>
 </main>
 
@@ -489,10 +524,10 @@ function noteParse(n){
 const SERVICE_TYPES=["喘息服務(GA05機構住宿式喘息服務)","短照服務(SC05機構住宿式短照服務)","自費入住"];
 const OPEN_ST=["初步參訪","控床聯絡","等待床位中","護理聯絡","家屬討論中","已安排床位"];
 // key,中文標籤（修改歷程使用）
-const LABEL={status:"狀態",channel:"詢問方式",wantDate:"希望參訪日",wantSlot:"希望時段",visitDate:"實際參訪日",visitorName:"參訪人姓名",relation:"與長者關係",mobile:"手機",phone:"住家電話",email:"Email",address:"地址",elderName:"長者姓名",gender:"性別",age:"年齡",hospital:"看診醫院",conditions:"身體狀況",condNote:"其他狀況",roomType:"可接受房型",estimate:"系統試算",total:"計價費用合計",bedNo:"預入住床號",reason:"入住原因與病史",identity:"入住身份",mobility:"移動能力",feeding:"進食方式",oxygen:"氧氣",dnr:"DNR",communication:"溝通",medication:"用藥",safety:"安全看視",expectedStay:"預計入住時間",transport:"入住交通",pickupAddr:"接送地址",pickupMode:"接送方式",infoSource:"資料來源",infoSourceNote:"來源備註",handler:"承辦人",history:"疾病史",diet:"餐食",excretion:"排泄",choking:"嗆咳風險",woundNote:"傷口說明",nurse:"主責護理",routine:"日常起居",chkExam:"體檢報告(控床)",chkContract:"入住合約(行政)",chkFee:"入住費用說明(行政)",serviceType:"預備服務類型",serviceCode:"服務代碼／說明",stayStart:"預入住開始日",stayEnd:"預入住結束日",inTime:"入住時間",inNote:"入住說明",outTransport:"退住交通",outAddr:"退住接送地址",outMode:"退住接送方式",outTime:"退住時間",outNote:"退住說明",obsLevel:"參訪觀察評級",obsTags:"參訪觀察標籤",obsNote:"參訪觀察備註",rsnCare:"入住原因：照護需求",rsnHosp:"入住原因：前次住院與治療過程",rsnExpect:"入住原因：家屬期望",rsnOther:"入住原因：其他注意事項",hxChronic:"疾病史：慢性病",hxDiag:"疾病史：主要診斷",hxSurg:"疾病史：手術與住院史",hxAllergy:"疾病史：過敏史",hxCog:"疾病史：失智／精神／情緒",hxInfect:"疾病史：感染或隔離",curPlace:"目前所在",curPlaceNote:"目前所在名稱",dietType:"餐食：葷素",dietStaple:"餐食：主食",dietVeg:"餐食：菜的處理",dietSize:"餐食：碗的大小",fallRisk:"跌倒風險",assess1966:"1966長照評估",cmsLevel:"CMS等級",giveUpStage:"放棄階段",giveUpReason:"放棄原因",waitRoom:"等待房型",waitSince:"開始等待日",thankCall:"感謝電話",thankDate:"感謝電話日期",thankNote:"感謝電話備註"};
+const LABEL={status:"狀態",channel:"詢問方式",wantDate:"希望參訪日",wantSlot:"希望時段",visitDate:"實際參訪日",visitorName:"參訪人姓名",relation:"與長者關係",mobile:"手機",phone:"住家電話",email:"Email",address:"地址",elderName:"長者姓名",gender:"性別",age:"年齡",hospital:"看診醫院",conditions:"身體狀況",condNote:"其他狀況",roomType:"可接受房型",estimate:"系統試算",total:"計價費用合計",bedNo:"預入住床號",reason:"入住原因與病史",identity:"入住身份",mobility:"移動能力",feeding:"進食方式",oxygen:"氧氣",dnr:"DNR",communication:"溝通",medication:"用藥",safety:"安全看視",expectedStay:"預計入住時間",transport:"入住交通",pickupAddr:"接送地址",pickupMode:"接送方式",infoSource:"資料來源",infoSourceNote:"來源備註",handler:"承辦人",history:"疾病史",diet:"餐食",excretion:"排泄",choking:"嗆咳風險",woundNote:"傷口說明",nurse:"主責護理",routine:"日常起居",chkExam:"體檢報告(控床)",chkContract:"入住合約(行政)",chkFee:"入住費用說明(行政)",serviceType:"預備服務類型",serviceCode:"服務代碼／說明",stayStart:"預入住開始日",stayEnd:"預入住結束日",inTime:"入住時間",inNote:"入住說明",outTransport:"退住交通",outAddr:"退住接送地址",outMode:"退住接送方式",outTime:"退住時間",outNote:"退住說明",obsLevel:"參訪觀察評級",obsTags:"參訪觀察標籤",obsNote:"參訪觀察備註",rsnCare:"入住原因：照護需求",rsnHosp:"入住原因：前次住院與治療過程",rsnExpect:"入住原因：家屬期望",rsnOther:"入住原因：其他注意事項",hxChronic:"疾病史：慢性病",hxDiag:"疾病史：主要診斷",hxSurg:"疾病史：手術與住院史",hxAllergy:"疾病史：過敏史",hxCog:"疾病史：失智／精神／情緒",hxInfect:"疾病史：感染或隔離",curPlace:"目前所在",curPlaceNote:"目前所在名稱",dietType:"餐食：葷素",dietStaple:"餐食：主食",dietVeg:"餐食：菜的處理",dietSize:"餐食：碗的大小",fallRisk:"跌倒風險",assess1966:"1966長照評估",cmsLevel:"CMS等級",giveUpStage:"放棄階段",giveUpReason:"放棄原因",waitRoom:"等待房型",waitSince:"開始等待日",thankCall:"感謝電話",thankDate:"感謝電話日期",thankNote:"感謝電話備註",difficulty:"處理不了的困難點"};
 let PRICE={rooms:[{name:"單人房",price:40000},{name:"2 人房",price:38000},{name:"3 人房",price:35000},{name:"4 人房",price:32000},{name:"5 人房",price:29000}],
-  addons:[{key:"尿布（機構提供）",price:3000},{key:"尿布（自備）",price:0},{key:"鼻胃管",price:2000},{key:"導尿管",price:2000},{key:"氣切",price:2400},{key:"人工造廔口",price:3000},{key:"氧氣（機構提供）",price:0},{key:"氧氣（自備）",price:0},{key:"氣墊床（機構提供）",price:0},{key:"氣墊床（自備）",price:0},{key:"傷口",price:0},{key:"其他",price:0}],
-  daily:1850,note:"短期照護 $1850／日。新入住前 30 天當月未住滿 30 天者，以日計費。"};
+  addons:[{key:"尿布（機構提供）",price:3000},{key:"尿布（自備）",price:1000},{key:"鼻胃管",price:2000},{key:"導尿管",price:2000},{key:"氣切",price:2400},{key:"人工造廔口",price:3000},{key:"氧氣（機構提供）",price:0},{key:"氧氣（自備）",price:0},{key:"氣墊床（機構提供）",price:0},{key:"氣墊床（自備）",price:0},{key:"傷口",price:0},{key:"其他",price:0}],
+  daily:1850,note:"自費入住未滿 30 日退住者，房型費以每日 $1,850 計。"};
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -639,7 +674,7 @@ function drawDash(){
   const th=op.filter(r=>vDate(r)&&vDate(r)<=t&&!String(r.thankCall||"").trim()).sort((x,y)=>vDate(x)<vDate(y)?-1:1);
   const B=dpanel("感謝電話還沒打","參訪日已到或已過，還沒標記感謝電話",dlist(th,(r,i)=>dli(r,`<small>${dsince(vDate(r))===0?"今天參訪":dsince(vDate(r))+" 天前參訪"}</small>`),"都處理好了 ✓"),th.length);
   // 停滯提醒
-  const stuck=op.filter(r=>r.status!=="等待床位中").map(r=>({r,d:dsince(STSINCE[r.id]||r.createdAt)})).filter(x=>x.d!=null&&x.d>=STUCK_DAYS).sort((x,y)=>y.d-x.d);
+  const stuck=op.filter(r=>r.status!=="等待床位中"&&!(FOLLOW[r.id]>t)).map(r=>({r,d:dsince(STSINCE[r.id]||r.createdAt)})).filter(x=>x.d!=null&&x.d>=STUCK_DAYS).sort((x,y)=>y.d-x.d);
   const C=dpanel("停滯提醒",`同一個狀態超過 ${STUCK_DAYS} 天沒有進展`,dlist(stuck,(x,i)=>dli(x.r,`${pill(x.r.status)}<b>${x.d} 天</b>`),"沒有卡住的案子 ✓"),stuck.length);
   // 等待床位：依房型篩選
   const wt=ROWS.filter(r=>r.status==="等待床位中"),acc=r=>(r.waitRoom||r.roomType||"").split("、").filter(Boolean),rooms=PRICE.rooms.map(x=>x.name);
@@ -806,6 +841,7 @@ function paint(notes,hist){
   <div class="sec"><h3>感謝電話<small>參訪後致電感謝家屬（初步參訪必做）</small></h3><div class="grid">
     ${sel("thankCall","感謝電話",["已撥打","未接通（改傳訊息）","家屬表示不用"])}${inp("thankDate","撥打日期",{type:"date"})}
     ${inp("thankNote","家屬回應／備註",{w:1,ph:"例：家屬表示回去跟兄弟討論、想再預約第二次參訪"})}
+    ${ta("difficulty","處理不了的困難點（會彙整回報主管）",{ph:"例：家屬希望住單人房但目前沒有、費用超出預算很多"})}
   </div></div>
   <div class="grp"><b>② 控床與入住安排</b><span>控床、簽約、入住日期與接送</span></div>
   <div class="sec"><h3>機構安排與新入住檢核</h3><div class="grid">
@@ -1148,7 +1184,8 @@ function injectSay(){
 function setSay(on){SAY_OPEN_ON=on;document.querySelectorAll("#dBody details.say").forEach(d=>d.open=on);try{localStorage.setItem("tour_say2",on?"1":"0")}catch(e){}const b=$("#sayBtn");if(b)b.textContent=on?"💬 話稿：全部收合":"💬 話稿：全部展開"}
 function toggleSay(){setSay(!SAY_OPEN_ON)}
 function initSay(){let on=false;try{on=localStorage.getItem("tour_say2")==="1"}catch(e){}SAY_OPEN_ON=on;const b=$("#sayBtn");if(b)b.textContent=on?"💬 話稿：全部收合":"💬 話稿：全部展開"}
-const GIVE_WHY=["選擇其他機構","費用考量","距離或交通不便","長輩病情改變或已往生","床位或房型不合","家屬無法聯絡"];
+const GIVE_WHY=["價格考量","床位或房型不符","選擇其他機構","體檢或文件無法備齊","距離或交通不便","長輩病情改變或已往生","家屬無法聯絡"];
+const GIVE_OLD={"價格考量":["費用考量"],"床位或房型不符":["床位或房型不合"]};   // 舊資料用過的寫法，彙總時算在同一類
 function askGiveUp(init,stage){
   return new Promise(res=>{
     const d=document.createElement("div");d.className="gvm";
@@ -1310,12 +1347,40 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#nm").classList.contains(
 /* ---------- 統計 ---------- */
 function tab(t){
   $$(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
-  $("#v-dash").style.display=t==="dash"?"":"none";$("#v-list").style.display=t==="list"?"":"none";$("#v-stats").style.display=t==="stats"?"":"none";
-  if(t==="dash"){DASH_ANIM=true;drawDash()}if(t==="stats")drawStats();
+  $("#v-dash").style.display=t==="dash"?"":"none";$("#v-list").style.display=t==="list"?"":"none";$("#v-stats").style.display=t==="stats"?"":"none";$("#v-fee").style.display=t==="fee"?"":"none";$("#v-kb").style.display=t==="kb"?"":"none";
+  if(t==="dash"){DASH_ANIM=true;drawDash()}if(t==="stats")drawStats();if(t==="fee")drawFee();if(t==="kb"){if(KB.items)drawKb();else kbLoad()}
 }
 function bars(obj,colorFn){
   const e=Object.entries(obj).filter(x=>x[1]>0),mx=Math.max(1,...e.map(x=>x[1]));
   return e.length?e.map(([k,v])=>`<div class="bar"><label>${esc(k)}</label><div><i data-w="${v/mx*100}" style="background:${colorFn(k)}"></i></div><b>${v}</b></div>`).join(""):'<div style="color:var(--sub);font-size:13.5px">尚無資料</div>';
+}
+/* 放棄原因與困難點回報（給主管） */
+let REPORT_RANGE="week";
+function reportData(){
+  const now=new Date(),local=x=>{const d=new Date(x);return isNaN(d)?"":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+  const [ws,we]=weekRange(),month=local(now).slice(0,7);
+  const inRange=x=>{const d=local(x);return !!d&&(REPORT_RANGE==="week"?d>=ws&&d<=we:d.slice(0,7)===month)};
+  const gave=ROWS.filter(r=>r.status==="放棄"&&inRange(STSINCE[r.id]||r.updatedAt||r.createdAt));
+  const hard=ROWS.filter(r=>String(r.difficulty||"").trim()&&inRange(r.updatedAt||r.createdAt));
+  const count={};
+  gave.forEach(r=>{const why=String(r.giveUpReason||"");const hit=GIVE_WHY.filter(k=>why.includes(k)||(GIVE_OLD[k]||[]).some(o=>why.includes(o)));(hit.length?hit:["其他"]).forEach(k=>count[k]=(count[k]||0)+1)});
+  return {gave,hard,count};
+}
+function reportHtml(){
+  const {gave,hard,count}=reportData(),label=REPORT_RANGE==="week"?"本週":"本月";
+  const li=(r,text)=>`<li class="dli" onclick="openRow('${r.id}')"><div><b>${esc(r.elderName||"（未填）")}</b><br><small>${esc(text)}</small></div></li>`;
+  return `<div class="panel" style="margin-bottom:12px"><h3>放棄原因與困難點回報</h3>
+    <div class="schips" style="margin-bottom:8px">${[["week","本週"],["month","本月"]].map(([k,l])=>`<button type="button" class="ch${REPORT_RANGE===k?" on":""}" onclick="reportRange('${k}')">${l}</button>`).join("")}<button type="button" class="btn btn-o btn-sm" onclick="reportCopy()">複製回報文字</button></div>
+    <div class="sg"><div><h3>${label}放棄 ${gave.length} 件</h3>${gave.length?bars(count,()=>"var(--s-can)")+`<ul class="dl">${gave.map(r=>li(r,r.giveUpReason||"未填原因")).join("")}</ul>`:'<div class="dempty">沒有放棄的個案</div>'}</div>
+    <div><h3>${label}困難點 ${hard.length} 件</h3>${hard.length?`<ul class="dl">${hard.map(r=>li(r,r.difficulty)).join("")}</ul>`:'<div class="dempty">沒有填寫困難點的個案</div>'}</div></div></div>`;
+}
+function reportRange(k){REPORT_RANGE=k;drawStats()}
+function reportCopy(){
+  const {gave,hard,count}=reportData(),label=REPORT_RANGE==="week"?"本週":"本月";
+  const text=[`【參訪${label}回報】`,"",`放棄 ${gave.length} 件`].concat(Object.keys(count).map(k=>`・${k}：${count[k]}`))
+    .concat(gave.map(r=>`- ${r.elderName||"（未填）"}：${r.giveUpReason||"未填原因"}`))
+    .concat(["",`困難點 ${hard.length} 件`]).concat(hard.map(r=>`- ${r.elderName||"（未填）"}：${r.difficulty}`)).join("\n");
+  navigator.clipboard.writeText(text).then(()=>toast("已複製回報文字"),()=>window.prompt("請手動複製：",text));
 }
 function drawStats(){
   const ym=d=>String(d).slice(0,7),now=new Date(),cm=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
@@ -1329,7 +1394,7 @@ function drawStats(){
   const months=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"))}
   const tr=months.map(m=>[m,ROWS.filter(r=>ym(r.createdAt)===m).length]),tmx=Math.max(1,...tr.map(x=>x[1]));
   const pc=(a,b)=>b?Math.round(a/b*100)+"%":"—";
-  $("#v-stats").innerHTML=`
+  $("#v-stats").innerHTML=reportHtml()+`
   <div class="sum" style="margin-bottom:12px"><div class="kpi" style="cursor:default"><b>${monthRows.length}</b><span>本月新增預約</span></div><div class="kpi" style="cursor:default"><b>${byS["初步參訪"]}</b><span>目前初步參訪</span></div><div class="kpi" style="cursor:default"><b>${pc(bedded,total)}</b><span>已安排床位（含已入住）</span></div><div class="kpi" style="cursor:default"><b>${pc(moved,total)}</b><span>已入住</span></div></div>
   <div class="sg">
     <div class="panel"><h3>各狀態數量</h3>${bars(byS,k=>`var(${SC[k]})`)}</div>
