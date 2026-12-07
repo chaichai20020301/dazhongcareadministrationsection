@@ -397,7 +397,18 @@ tr.row:hover{background:#F3F6EC}
 .kb-faq{border-bottom:1px solid var(--line);padding:8px 0}.kb-faq summary{cursor:pointer;font-weight:700}.kb-faq p{margin:8px 0}
 .kb-scroll{overflow-x:auto}
 .kb-table{width:100%;border-collapse:collapse;font-size:14px}.kb-table th,.kb-table td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
-.kb-lane{border-collapse:separate;border-spacing:6px;min-width:900px;font-size:12.5px;table-layout:fixed;width:100%}.kb-lane th{color:var(--g);text-align:center}.kb-lane tbody th{width:96px}
+.bd-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.bd-top b{font-size:20px;color:var(--g)}.bd-top input{width:84px}
+.bd-bed{display:flex;justify-content:space-between;gap:6px;border:1px solid #c9c9bd;border-radius:8px;padding:6px 8px;cursor:pointer;background:#e8e6dc;font:inherit;font-size:13px;text-align:left;color:#222}
+.bd-bed.st-empty{background:#fff;border:2px dashed var(--g)}.bd-bed.st-booked{background:#d6e8fb;border-color:#3b7fc4}.bd-bed.st-tbd{background:#eef5fd;border:2px dashed #3b7fc4}
+.bd-bed.extra{box-shadow:inset 6px 0 0 #f2c200;padding-left:12px}.bd-bed.dim{opacity:.18}
+.bd-key{display:flex;flex-wrap:wrap;gap:8px}.bd-key span{pointer-events:none;font-size:12px}
+.bd-scroll{overflow-x:auto}.bd-plan{width:100%;min-width:920px;height:auto;display:block;font-family:inherit}
+.pl-hall{fill:#f1efe4}.pl-area{fill:#e9eee3;stroke:#8a9a8a;stroke-width:1.5}.pl-room{fill:#fffdf6;stroke:#2f5a43;stroke-width:3}
+.pl-lab{fill:#6b7a6b;font-size:14px;text-anchor:middle}.pl-big{font-size:20px;font-weight:700}.pl-no{fill:#2f5a43;font-size:19px;font-weight:700}
+.pl-bed{cursor:pointer}.pl-bed rect{fill:#e8e6dc;stroke:#b9b8aa}.pl-bed text{fill:#222;font-size:14px}.pl-bed .pl-date{font-size:11px;text-anchor:end;fill:#1f5c99}
+.pl-bed.st-empty rect{fill:#fff;stroke:#2f5a43;stroke-width:2;stroke-dasharray:5 3}.pl-bed.st-booked rect{fill:#d6e8fb;stroke:#3b7fc4}
+.pl-bed.st-tbd rect{fill:#eef5fd;stroke:#3b7fc4;stroke-width:2;stroke-dasharray:5 3}.pl-bed rect.pl-extra{fill:#f2c200;stroke:none}.pl-bed.dim{opacity:.18}.pl-bed:hover rect,.pl-bed:focus rect{stroke:#222}
+.fee-ic{width:20px;height:20px;vertical-align:-5px;margin-right:4px}.kb-role{display:block;width:36px;height:36px;margin:0 auto 2px}.kb-lane{border-collapse:separate;border-spacing:6px;min-width:900px;font-size:12.5px;table-layout:fixed;width:100%}.kb-lane th{color:var(--g);text-align:center}.kb-lane tbody th{width:96px}
 .kb-lane td{background:var(--g3);border-radius:8px;vertical-align:middle;text-align:center}.kb-lane button{width:100%;border:1px solid var(--g);background:var(--card);border-radius:8px;padding:6px 4px;cursor:pointer;font-size:12.5px}
 .kb-node{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}.kb-node.start{border-color:var(--g);font-weight:700}.kb-node.ok{background:var(--g3);border-color:var(--g)}.kb-node.bad{background:#fdecea;border-color:#e4b9b1}
 .kb-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -406,7 +417,7 @@ tr.row:hover{background:#F3F6EC}
 .kb-act{display:flex;gap:8px;margin-top:10px}#v-kb textarea{width:100%;line-height:1.5}
 @media(max-width:800px){.kb-grid,.kb-two{grid-template-columns:1fr}}
 </style>
-<script src="fees.js?v=3"></script><script src="fee-ui.js?v=5"></script><script src="kb.js?v=3"></script>
+<script src="fees.js?v=3"></script><script src="fee-ui.js?v=6"></script><script src="kb.js?v=4"></script><script src="beds.js?v=4"></script>
 <link rel="stylesheet" href="../assets/common/motion.css?v=2"><script defer src="../assets/common/motion.js?v=2"></script>
 </head>
 <body>
@@ -417,7 +428,7 @@ tr.row:hover{background:#F3F6EC}
     <div class="who">承辦人 <input id="who" placeholder="輸入姓名"></div>
     <button class="btn btn-w btn-sm" onclick="openRow(null)"><i class="v-ico" style="--ico:url(../assets/common/icon-plus.webp)"></i>新增紀錄</button>
   </div>
-  <div class="tabs"><button class="tab on" data-t="dash" onclick="tab('dash')"><i class="v-ico" style="--ico:url(../assets/common/icon-info.webp)"></i>儀表板</button><button class="tab" data-t="list" onclick="tab('list')"><i class="v-ico" style="--ico:url(../assets/common/icon-note.webp)"></i>預約清單</button><button class="tab" data-t="fee" onclick="tab('fee')"><i class="v-ico" style="--ico:url(../assets/tour/icon-money.webp)"></i>費用試算</button><button class="tab" data-t="kb" onclick="tab('kb')"><i class="v-ico" style="--ico:url(../assets/tour/icon-checklist.webp)"></i>知識樹</button><button class="tab" data-t="stats" onclick="tab('stats')"><i class="v-ico" style="--ico:url(../assets/common/icon-chart.webp)"></i>統計</button></div>
+  <div class="tabs"><button class="tab on" data-t="dash" onclick="tab('dash')"><i class="v-ico" style="--ico:url(../assets/common/icon-info.webp)"></i>儀表板</button><button class="tab" data-t="list" onclick="tab('list')"><i class="v-ico" style="--ico:url(../assets/common/icon-note.webp)"></i>預約清單</button><button class="tab" data-t="fee" onclick="tab('fee')"><i class="v-ico" style="--ico:url(../assets/tour/icon-money.webp)"></i>費用試算</button><button class="tab" data-t="kb" onclick="tab('kb')"><i class="v-ico" style="--ico:url(../assets/tour/icon-checklist.webp)"></i>知識樹</button><button class="tab" data-t="beds" onclick="tab('beds')"><i class="v-ico" style="--ico:url(../assets/common/icon-info.webp)"></i>床位</button><button class="tab" data-t="stats" onclick="tab('stats')"><i class="v-ico" style="--ico:url(../assets/common/icon-chart.webp)"></i>統計</button></div>
 </div>
 
 <main>
@@ -440,6 +451,7 @@ tr.row:hover{background:#F3F6EC}
 
   <div id="v-fee" style="display:none"></div>
   <div id="v-kb" style="display:none"></div>
+  <div id="v-beds" style="display:none"></div>
   <div id="v-stats" style="display:none"></div>
 </main>
 
@@ -1347,8 +1359,8 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#nm").classList.contains(
 /* ---------- 統計 ---------- */
 function tab(t){
   $$(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
-  $("#v-dash").style.display=t==="dash"?"":"none";$("#v-list").style.display=t==="list"?"":"none";$("#v-stats").style.display=t==="stats"?"":"none";$("#v-fee").style.display=t==="fee"?"":"none";$("#v-kb").style.display=t==="kb"?"":"none";
-  if(t==="dash"){DASH_ANIM=true;drawDash()}if(t==="stats")drawStats();if(t==="fee")drawFee();if(t==="kb"){if(KB.items)drawKb();else kbLoad()}
+  $("#v-dash").style.display=t==="dash"?"":"none";$("#v-list").style.display=t==="list"?"":"none";$("#v-stats").style.display=t==="stats"?"":"none";$("#v-fee").style.display=t==="fee"?"":"none";$("#v-kb").style.display=t==="kb"?"":"none";$("#v-beds").style.display=t==="beds"?"":"none";
+  if(t==="dash"){DASH_ANIM=true;drawDash()}if(t==="stats")drawStats();if(t==="fee")drawFee();if(t==="beds")bedsLoad();if(t==="kb"){if(KB.items)drawKb();else kbLoad()}
 }
 function bars(obj,colorFn){
   const e=Object.entries(obj).filter(x=>x[1]>0),mx=Math.max(1,...e.map(x=>x[1]));

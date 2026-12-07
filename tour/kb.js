@@ -2,6 +2,9 @@
 const KB = { items: null, canEdit: false, view: "flow", stage: "1", edit: "", loading: false, error: "" };
 const KB_VIEWS = [["flow", "流程"], ["chart", "分工與決策圖"], ["types", "入住類型"], ["fee", "費用說明"], ["who", "去哪查・找誰"], ["tpl", "範本"], ["todo", "待補"]];
 const KB_ART = { 1: "visit", 2: "type", 3: "bed", 4: "exam", 5: "prep", 6: "day", 7: "check", 8: "follow" };   // 環節插圖 assets/tour/stage-*.webp
+// 分工圖各列的圖示（依列名判斷；「護理行政」要排在「護理」「行政」前面）
+const KB_ROLE = [["護理行政", "nurseadmin"], ["家屬", "family"], ["行政", "admin"], ["護理", "nurse"], ["主管", "manager"]];
+const kbRoleIcon = lane => { const r = KB_ROLE.find(x => String(lane).startsWith(x[0])); return r ? `<img class="kb-role" src="../assets/tour/role-${r[1]}.svg" alt="">` : ""; };
 const KB_FIELDS = [["chase", "要追什麼"], ["docs", "要準備的文件"], ["where", "去哪裡查"], ["watch", "注意事項與例外"]];
 
 async function kbApi(action, data) {
@@ -78,7 +81,7 @@ function kbFlow() {
 function kbChart() {
   const fl = kbGet("flow"), dc = kbGet("decisionChart"), all = kbStages();
   let h = "";
-  if (fl) h += `<div class="panel"><h3>分工動線圖</h3><div class="kb-scroll"><table class="kb-lane"><thead><tr><th></th>${all.map(s => `<th>${esc(s.id)} ${esc(s.name)}</th>`).join("")}</tr></thead><tbody>${fl.lanes.map((l, row) => `<tr><th>${esc(l)}</th>${all.map((s, col) => { const c = fl.cells.find(x => x[0] === col && x[1] === row); return `<td>${c ? `<button type="button" onclick="kbOpen('${esc(s.id)}')">${kbText(c[2])}</button>` : ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+  if (fl) h += `<div class="panel"><h3>分工動線圖</h3><div class="kb-scroll"><table class="kb-lane"><thead><tr><th></th>${all.map(s => `<th>${esc(s.id)} ${esc(s.name)}</th>`).join("")}</tr></thead><tbody>${fl.lanes.map((l, row) => `<tr><th>${kbRoleIcon(l)}${esc(l)}</th>${all.map((s, col) => { const c = fl.cells.find(x => x[0] === col && x[1] === row); return `<td>${c ? `<button type="button" onclick="kbOpen('${esc(s.id)}')">${kbText(c[2])}</button>` : ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`;
   if (dc) h += `<div class="panel"><h3>體檢與入住判斷</h3><div class="kb-node start">${kbText(dc.start)}</div>
     <div class="kb-two">${dc.branches.map(b => `<div class="kb-node"><b>${esc(b.type)}</b><br>${kbText(b.check)}</div>`).join("")}</div>
     <div class="kb-node ok">合格 → ${kbText(dc.pass)}</div>

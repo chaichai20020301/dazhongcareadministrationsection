@@ -11,6 +11,10 @@ function feeRates() {
   return R;
 }
 
+// 項目圖示（尿布沒有圖示）
+const feeIcon = n => n ? `<img class="fee-ic" src="../assets/tour/fee-${n}.svg" alt="">` : "";
+const feeIconOf = k => /^氧氣/.test(k) ? "oxygen" : /^氣墊床/.test(k) ? "airbed" : /管|造廔口|氣切/.test(k) ? "tube" : "";
+
 function drawFee() {
   const box = $("#v-fee"); if (!box) return;
   const R = feeRates();
@@ -34,11 +38,11 @@ function drawFee() {
     form += `<h4>房型</h4><div class="schips">${Object.keys(R.rooms).map(v => chip("room", v, `${esc(v)} <em>${Fees.money(R.rooms[v])}</em>`)).join("")}</div>
       <div class="fgrid">${f("admit", "入住日", "date")}${f("to", FEE.leaving ? "退住日（當天不算錢）" : "算到哪一天", "date")}${f("from", "從哪天開始算（空白＝入住日）", "date")}</div>
       <label class="ck"><input type="checkbox" ${FEE.leaving ? "checked" : ""} onchange="feeSet('leaving',this.checked)"><span>這次是退住結算</span></label>
-      <h4>管路與設備</h4><div class="cks">${Object.keys(R.monthly).map(k => `<label class="ck"><input type="checkbox" value="${esc(k)}" ${FEE.items[k] ? "checked" : ""} onchange="feeItem(this)"><span>${esc(k)} <i>${Fees.money(R.monthly[k])}</i></span></label>`).join("")}</div>`;
+      <h4>管路與設備</h4><div class="cks">${Object.keys(R.monthly).map(k => `<label class="ck"><input type="checkbox" value="${esc(k)}" ${FEE.items[k] ? "checked" : ""} onchange="feeItem(this)"><span>${feeIcon(feeIconOf(k))}${esc(k)} <i>${Fees.money(R.monthly[k])}</i></span></label>`).join("")}</div>`;
     const on = Object.keys(FEE.items).filter(k => FEE.items[k]);
     if (on.length) form += `<div class="fgrid">${on.map(k => `<div class="fl"><label>${esc(k)}使用天數（空白＝整段）</label><input type="number" min="0" inputmode="numeric" data-k="${esc(k)}" value="${esc(String(FEE.itemDays[k] || ""))}" onchange="feeDays(this)"></div>`).join("")}</div>`;
     if (FEE.items["氧氣（機構提供）"]) form += `<label class="ck"><input type="checkbox" ${FEE.oxygenFirst ? "checked" : ""} onchange="feeSet('oxygenFirst',this.checked)"><span>製氧機是第一次租用</span></label>`;
-    form += `<h4>其他</h4><div class="fgrid">${f("steamTimes", "蒸氣化痰：每天幾次")}${f("steamDays", "蒸氣化痰天數（空白＝整段）")}${f("strips", "血糖試紙：幾張")}${f("wound", "傷口護理金額（照小白單）")}</div>`;
+    form += `<h4>其他</h4><div class="fgrid">${f("steamTimes", feeIcon("steam") + "蒸氣化痰：每天幾次")}${f("steamDays", "蒸氣化痰天數（空白＝整段）")}${f("strips", feeIcon("glucose") + "血糖試紙：幾張")}${f("wound", feeIcon("wound") + "傷口護理金額（照小白單）")}</div>`;
   }
 
   FEE_RESULT = FEE.type !== "自費入住" ? Fees.respite(FEE, R)
