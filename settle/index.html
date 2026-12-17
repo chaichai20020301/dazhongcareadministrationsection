@@ -183,6 +183,19 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
 .slip .sg span{flex:1 1 0;white-space:nowrap}
 .slip .side{position:absolute;right:0;top:30mm;width:7mm;text-align:center;font-size:13px;font-weight:700;line-height:1.5}
 .cutline{border-top:1px dashed #666;margin:2mm 0 6mm}
+.rqrow{display:grid;grid-template-columns:2fr 1fr .9fr 1.4fr auto;gap:6px;margin-bottom:6px;align-items:center}
+.rqrow .fld{margin:0;min-width:0}
+@media (max-width:640px){.rqrow{grid-template-columns:1fr 1fr;border-bottom:1px dashed var(--t-line);padding-bottom:8px}}
+.rq{width:186mm;margin:0 auto;font-family:'Noto Sans TC',sans-serif;color:#000;page-break-inside:avoid}
+.rq+.rq{page-break-before:always}
+.rq .hd{text-align:center;font:700 19px/1.5 'Noto Sans TC'}
+.rq .hd img{height:12mm;vertical-align:middle}
+.rq .dt{text-align:right;font-size:14px;margin:2px 0}
+.rq table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px}
+.rq th,.rq td{border:1px solid #000;padding:3px 5px;height:8mm;vertical-align:middle;word-break:break-all}
+.rq th{font-weight:700;text-align:center}
+.rq td.am{text-align:right;font-weight:700}.rq td.c{text-align:center}
+.rq .cut{margin-top:6mm;border-top:1px dotted #000;text-align:center;font-size:11px;letter-spacing:3px;padding-top:1mm}
 @media print{
   @page{size:A4;margin:10mm}
   body.ps>*:not(#slipArea){display:none!important}
@@ -209,6 +222,7 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
       <button class="btn sec sm" id="dToday">今天</button>
       <span class="sp"></span>
       <button class="btn sec sm" id="btnSearch"><span class="ico" style="--ico:url(../assets/common/icon-search.webp)"></span>搜尋費用</button>
+      <button class="btn sec sm" id="btnReq"><span class="ico" style="--ico:url(../assets/common/icon-note.webp)"></span>製作請款單</button>
       <button class="btn sec sm" id="btnRef"><span class="ico" style="--ico:url(../assets/common/icon-refresh.webp)"></span>重新整理</button>
     </div>
 
@@ -823,6 +837,150 @@ function renderSearch(j){
   Array.prototype.forEach.call(o.querySelectorAll(".serow"),function(e){ e.onclick=function(){ var d=e.getAttribute("data-d"); closeModal(); go(d); }; });
 }
 
+/* ===== 製作請款單（機構費用請款單）：列印／下載 Word，做完可記進現金日報表 ===== */
+var PAY_NAME={cash:"現金",check:"支票",transfer:"匯款"};
+var JSZIP_URL="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+function rocDate(iso){ var p=iso.split("-").map(Number); return (p[0]-1911)+"年"+twoD(p[1])+"月"+twoD(p[2])+"日"; }
+function openRequest(){
+  if(S.dirty){ say("請先儲存這天的修改，再製作請款單。"); return; }
+  var h=$("modalHost");
+  h.innerHTML='<div class="modal"><div class="box" style="max-width:760px"><h2>製作請款單</h2>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1 1 160px"><label class="lb">申請日期</label><input class="fld" type="date" id="rqDate" value="'+esc(S.today.replace(/\//g,"-"))+'"></div>'
+    +'<div style="flex:1 1 140px"><label class="lb">申請人</label><input class="fld" id="rqWho" maxlength="20" value="'+esc(ls("handover_name")||"")+'"></div>'
+    +'<div style="flex:1 1 140px"><label class="lb">類別</label><select class="fld" id="rqKind"><option value="pay">支出款項</option><option value="adv">預支款項</option></select></div></div>'
+    +'<label class="lb">費用（摘要、金額、付款方式、計畫名稱；一般請款計畫名稱空白）</label><div id="rqRows"></div>'
+    +'<button class="btn sec sm" id="rqAdd" type="button">＋ 再加一筆</button>'
+    +'<label style="display:flex;align-items:center;gap:6px;margin:10px 0 2px;font-weight:700;cursor:pointer"><input type="checkbox" id="rqSplit"> 每一筆各自一張請款單（不勾＝合併在同一張）</label>'
+    +'<label class="lb">備註（可以空白）</label><input class="fld" id="rqNote" maxlength="60">'
+    +'<div class="foot"><button class="btn sec" id="mNo">取消</button><button class="btn sec" id="rqWord">下載 Word</button><button class="btn main" id="rqPrint">列印</button></div></div></div>';
+  function addRow(){
+    var d=document.createElement("div"); d.className="rqrow";
+    d.innerHTML='<input class="fld rq-d" placeholder="費用摘要" maxlength="60" autocomplete="off"><input class="fld rq-a" inputmode="numeric" placeholder="金額" autocomplete="off">'
+      +'<select class="fld rq-p"><option value="cash">現金</option><option value="check">支票</option><option value="transfer">匯款</option></select>'
+      +'<input class="fld rq-n" placeholder="計畫名稱（專案才填）" maxlength="30" autocomplete="off"><button class="btn sec sm" type="button" title="刪掉這筆">✕</button>';
+    d.querySelector("button").onclick=function(){ if($("rqRows").children.length>1) d.remove(); };
+    $("rqRows").appendChild(d); return d;
+  }
+  addRow().querySelector(".rq-d").focus();
+  $("rqAdd").onclick=function(){ addRow().querySelector(".rq-d").focus(); };
+  $("mNo").onclick=closeModal;
+  function read(){
+    var items=[], bad="";
+    Array.prototype.forEach.call($("rqRows").children,function(r){
+      var t=r.querySelector(".rq-d").value.trim(), raw=r.querySelector(".rq-a").value.trim(), a=num(raw);
+      if(!t&&!raw) return;
+      if(!t) bad="有一筆沒填費用摘要。"; else if(!(a===a&&a>0)) bad="「"+t+"」的金額請填大於 0 的數字。";
+      items.push({ text:t, amount:Math.round(a), pay:r.querySelector(".rq-p").value, plan:r.querySelector(".rq-n").value.trim() });
+    });
+    if(!bad&&!items.length) bad="請至少填一筆費用。";
+    if(!bad&&!$("rqDate").value) bad="請選申請日期。";
+    if(bad){ say(bad); return null; }
+    var base={ date:rocDate($("rqDate").value), who:$("rqWho").value.trim(), kind:$("rqKind").value, note:$("rqNote").value.trim() };
+    var groups=$("rqSplit").checked ? items.map(function(x){ return [x]; }) : [items];
+    return { items:items, forms:groups.map(function(g){ var f={ items:g, total:g.reduce(function(n,x){ return n+x.amount; },0) }; for(var k in base) f[k]=base[k]; return f; }) };
+  }
+  $("rqPrint").onclick=function(){
+    var d=read(); if(!d) return;
+    closeModal(); printHTML(d.forms.map(requestHTML).join(""),"已送出列印。如果沒有跳出列印視窗，請檢查瀏覽器是否擋住。"); askRecord(d.items);
+  };
+  $("rqWord").onclick=function(){
+    var d=read(); if(!d) return; var b=this; b.disabled=true; b.textContent="處理中…";
+    requestDocx(d.forms).then(function(){ closeModal(); say("已下載 Word。",true); askRecord(d.items); })
+      .catch(function(){ b.disabled=false; b.textContent="下載 Word"; say("產生 Word 失敗，請檢查網路後再試（需要連網載入套件）。"); });
+  };
+}
+function hasPay(f,p){ return f.items.some(function(x){ return x.pay===p; }); }
+function requestHTML(f){
+  var rows="", i, n=Math.max(4,f.items.length);
+  for(i=0;i<n;i++){ var x=f.items[i];
+    rows+='<tr><td>'+(x?esc(x.text):"")+'</td><td></td><td></td><td class="am">'+(x?fmt(x.amount):"")+'</td><td>'+(x?esc(x.plan):"")+'</td>'
+      +["cash","check","transfer"].map(function(p){ return '<td class="c">'+(x&&x.pay===p?"v":"")+'</td>'; }).join("")+'</tr>'; }
+  return '<div class="rq"><div class="hd"><img src="../portal-img/logo.png" alt="線東大眾護理之家"><br>請 款 單</div><div class="dt">申請日期:'+esc(f.date)+'</div>'
+    +'<table><colgroup><col style="width:30%"><col style="width:10%"><col style="width:10%"><col style="width:13%"><col style="width:19%"><col style="width:6%"><col style="width:6%"><col style="width:6%"></colgroup>'
+    +'<tr><td colspan="8">'+(f.kind==="pay"?"■":"□")+'支出款項　'+(f.kind==="adv"?"■":"□")+'預支款項　□預支核銷(原預支金額＄　　　　再請款＄　　　　退費＄　　　　)</td></tr>'
+    +'<tr><th>費 用 摘 要</th><th>會計科目</th><th>預算認列<br>代碼</th><th>金　額</th><th>計 畫 名 稱</th><th>現金</th><th>支票</th><th>匯款</th></tr>'+rows
+    +'<tr><th colspan="3">合　計</th><td class="am" colspan="2">'+fmt(f.total)+'</td><td colspan="3"></td></tr>'
+    +'<tr><th>匯款/支票資料</th><td colspan="7">'+(hasPay(f,"check")?"■":"□")+'支票抬頭：　　　　　　　　支票票期/號碼：　　　　　'+(hasPay(f,"transfer")?"■":"□")+'匯款戶名:</td></tr>'
+    +'<tr><th>備　註</th><td colspan="7">'+esc(f.note)+'</td></tr>'
+    +'<tr><td colspan="2">申請人：'+esc(f.who)+'</td><td colspan="3">部門主管：</td><td colspan="3">領款人</td></tr>'
+    +'<tr><td colspan="2">出　納：</td><td colspan="3">財會主管：</td><td colspan="3"></td></tr></table>'
+    +'<div class="cut">原始憑證黏貼勿超過此線</div></div>';
+}
+function loadJSZip(){
+  return new Promise(function(ok,bad){
+    if(window.JSZip){ ok(window.JSZip); return; }
+    var sc=document.createElement("script"); sc.src=JSZIP_URL; sc.onload=function(){ ok(window.JSZip); }; sc.onerror=function(){ bad(new Error("zip")); };
+    document.head.appendChild(sc);
+  });
+}
+function xmlEsc(s){ return String(s==null?"":s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fill(t,map){ return t.replace(/\{\{(\w+)\}\}/g,function(m,k){ return k in map?xmlEsc(map[k]):m; }); }
+/* 把資料填進 Word 範本（request-template.docx，版面就是機構原本的請款單，裡面沒有任何真實資料） */
+function requestXml(xml,f){
+  var at=xml.indexOf("{{DESC}}"), a=Math.max(xml.lastIndexOf("<w:tr>",at),xml.lastIndexOf("<w:tr ",at)), b=xml.indexOf("</w:tr>",at)+7;
+  var tpl=xml.slice(a,b), rows="", n=Math.max(4,f.items.length);
+  for(var i=0;i<n;i++){ var x=f.items[i];
+    rows+=fill(tpl,{ DESC:x?x.text:"", AMT:x?fmt(x.amount):"", PLAN:x?x.plan:"", C:x&&x.pay==="cash"?"v":"", K:x&&x.pay==="check"?"v":"", T:x&&x.pay==="transfer"?"v":"" }); }
+  return fill(xml.slice(0,a)+rows+xml.slice(b),{ DATE:f.date, B1:f.kind==="pay"?"■":"□", B2:f.kind==="adv"?"■":"□", TOTAL:fmt(f.total), CHK:hasPay(f,"check")?"■":"□", TRF:hasPay(f,"transfer")?"■":"□", NOTE:f.note, APPLICANT:f.who });
+}
+function requestDocx(forms){
+  return Promise.all([loadJSZip(), fetch("request-template.docx",{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error("tpl"); return r.arrayBuffer(); })]).then(function(v){
+    var JSZip=v[0], buf=v[1];
+    return forms.reduce(function(chain,f,i){
+      return chain.then(function(){ return JSZip.loadAsync(buf); }).then(function(zip){
+        return zip.file("word/document.xml").async("string").then(function(xml){
+          zip.file("word/document.xml",requestXml(xml,f));
+          return zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",compression:"DEFLATE"});
+        });
+      }).then(function(blob){
+        var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+        a.download="機構費用請款單-"+(f.items[0].text.replace(/[\\/:*?"<>|\s]/g,"").slice(0,20)||"費用")+(forms.length>1?"-"+(i+1):"")+".docx";
+        document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+      });
+    },Promise.resolve());
+  });
+}
+/* 做完請款單：問要不要記進現金日報表（現金→現金支出，支票／匯款→未結單據，可以改） */
+function askRecord(items){
+  var h=$("modalHost");
+  var rows=items.map(function(x,i){
+    var def=x.pay==="cash"?"cashOut":"bill";
+    return '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><input class="fld rc-t" data-i="'+i+'" value="'+esc(x.text)+'" maxlength="80" style="flex:2 1 160px;margin:0">'
+      +'<b style="flex:0 0 auto">'+fmt(x.amount)+'</b><span class="sub" style="flex:0 0 auto">'+PAY_NAME[x.pay]+'</span>'
+      +'<select class="fld rc-b" data-i="'+i+'" style="flex:1 1 140px;margin:0">'
+      +[["cashOut","現金支出"],["pettyOut","零用金支出"],["bill","未結單據"],["","不記"]].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===def?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select></div>';
+  }).join("");
+  h.innerHTML='<div class="modal"><div class="box" style="max-width:640px"><h2>要記進現金日報表嗎？</h2><p class="sub">確認日期、品名和區塊後按「記入日報表」。不記就按「先不要」。</p>'
+    +'<label class="lb">記在哪一天</label><input class="fld" type="date" id="rcDate" value="'+esc(S.date.replace(/\//g,"-"))+'">'+rows
+    +'<div class="foot"><button class="btn sec" id="mNo">先不要</button><button class="btn main" id="mYes">記入日報表</button></div></div></div>';
+  $("mNo").onclick=closeModal;
+  var forced={};
+  $("mYes").onclick=function(){
+    var date=$("rcDate").value.replace(/-/g,"/"); if(!date){ say("請選日期。"); return; }
+    var adds=[];
+    items.forEach(function(x,i){ var b=h.querySelector('.rc-b[data-i="'+i+'"]').value, t=h.querySelector('.rc-t[data-i="'+i+'"]').value.trim(); if(b) adds.push({b:b,text:t||x.text,amount:x.amount}); });
+    if(!adds.length){ say("每一筆都選了「不記」。"); return; }
+    if(date===S.date&&S.dirty){ say("這天有還沒儲存的修改，請先儲存。"); return; }
+    var btn=$("mYes"); btn.disabled=true; btn.textContent="寫入中…";
+    function back(msg){ btn.disabled=false; btn.textContent="記入日報表"; say(msg); }
+    api("day.get",{date:date}).then(function(j){
+      if(!j||!j.ok){ back(errText(j)); return; }
+      var day=j.day;
+      if(!day.exists){ back(date+" 還沒開帳，請先到那天按「開新的一天」。"); return; }
+      if(day.status!=="draft"){ back(date+" 已經結帳鎖住了，請先解鎖，或改記別天。"); return; }
+      var dup=adds.filter(function(n){ return (day.items[n.b]||[]).some(function(o){ return String(o.text).trim()===n.text&&Math.round(Number(o.amount))===n.amount; }); });
+      var key=date+JSON.stringify(dup);
+      if(dup.length&&!forced[key]){ forced[key]=1; back("那天已經有「"+dup[0].text+" "+fmt(dup[0].amount)+"」。確定要再記一次，請再按一次「記入日報表」。"); return; }
+      var all={}; BLOCKS.forEach(function(b){ all[b]=(day.items[b]||[]).map(function(o){ return {text:o.text,amount:o.amount}; }); });
+      adds.forEach(function(n){ all[n.b].push({text:n.text,amount:n.amount}); });
+      return api("day.save",{date:date,ver:day.ver,items:all,notes:day.notes},90000).then(function(k){
+        if(!k||!k.ok){ back(k&&k.error==="conflict"?"那天剛剛被別人改過，請再按一次。":errText(k)); return; }
+        closeModal(); if(date===S.date) applyDay(k.day); say("已記進 "+date+" 的日報表。",true);
+      });
+    }).catch(function(e){ btn.disabled=false; btn.textContent="記入日報表"; netFail(e); });
+  };
+}
+
 /* ===== 申請零用金（列印領款聯＋會計聯）===== */
 function minguo(s){ var p=s.split("/").map(Number); return (p[0]-1911)+"."+twoD(p[1])+"."+twoD(p[2]); }
 function openPetty(){
@@ -1029,7 +1187,7 @@ function bind(){
   $("depName").addEventListener("keydown",function(ev){ if(ev.key==="Enter"&&!ev.isComposing&&ev.keyCode!==229){ ev.preventDefault(); depSet("project",this.value.trim(),depPicked()); } });
   $("btnSlip").onclick=openSlip;
   $("custAdd").onclick=function(){ if(S.locked){ say("這天已結帳，不能新增。"); return; } custAdd(); };
-  $("btnPetty").onclick=openPetty; $("btnSearch").onclick=openSearch;
+  $("btnPetty").onclick=openPetty; $("btnSearch").onclick=openSearch; $("btnReq").onclick=openRequest;
   $("btnSave").onclick=function(){ save(); };
   $("btnPrint").onclick=printDay; $("btnXlsx").onclick=function(){ saveXlsx(); }; $("btnClose").onclick=closeDay; $("btnReopen").onclick=reopenDay;
   $("btnRef").onclick=function(){ if(S.dirty){ ask("有尚未儲存的修改","重新整理會讓剛剛打的內容消失。","放棄並重新整理","留在這裡",function(){ closeModal(); S.dirty=false; load(S.date); }); } else load(S.date); };
