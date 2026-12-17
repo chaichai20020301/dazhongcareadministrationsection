@@ -186,17 +186,27 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
 .rqrow{display:grid;grid-template-columns:2fr 1fr .9fr 1.4fr auto;gap:6px;margin-bottom:6px;align-items:center}
 .rqrow .fld{margin:0;min-width:0}
 @media (max-width:640px){.rqrow{grid-template-columns:1fr 1fr;border-bottom:1px dashed var(--t-line);padding-bottom:8px}}
-@media print{html{background:#fff!important}}
-.rq{width:100%;max-width:186mm;box-sizing:border-box;padding:0 1px;margin:0 auto;font-family:'Noto Sans TC',sans-serif;color:#000;page-break-inside:avoid}
+@media print{html{background:#fff!important}body.ps:has(.rq){margin:0!important;padding:0!important;min-height:0!important}}
+/* 請款單列印版：欄寬、列高、字型照原本的 Word 範本（單位 mm） */
+.rq{position:relative;width:186.5mm;max-width:100%;height:283mm;page:rq;margin:0 auto;overflow:hidden;box-sizing:border-box;background:#fff;color:#000;font:400 12pt/1.3 'BiauKaiTC','BiauKai','DFKai-SB','標楷體','Kaiti TC','STKaiti',serif;page-break-inside:avoid}
+@page rq{size:A4;margin:8mm 6mm 4mm 12mm}
 .rq+.rq{page-break-before:always}
-.rq .hd{text-align:center;font:700 19px/1.5 'Noto Sans TC'}
-.rq .hd img{height:12mm;vertical-align:middle}
-.rq .dt{text-align:right;font-size:14px;margin:2px 0}
-.rq table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px}
-.rq th,.rq td{border:1px solid #000;padding:3px 5px;height:8mm;vertical-align:middle;word-break:break-all}
-.rq th{font-weight:700;text-align:center}
-.rq td.am{text-align:right;font-weight:700}.rq td.c{text-align:center}
-.rq .cut{margin-top:6mm;border-top:1px dotted #000;text-align:center;font-size:11px;letter-spacing:3px;padding-top:1mm}
+.rq .logo{display:block;width:54mm;height:12mm;object-fit:contain;margin:0 auto}
+.rq .org{text-align:center;font-size:14pt;line-height:6.5mm}
+.rq .ttl{position:relative;text-align:center;font-size:18pt;line-height:9mm}
+.rq .ttl .dt{position:absolute;right:2mm;top:0;font-size:12pt}
+.rq table{width:100%;border-collapse:collapse;table-layout:fixed}
+.rq td{border:.75pt solid #000;padding:0 1.9mm;vertical-align:middle;text-align:center;overflow:hidden;word-break:break-all}
+.rq td.l{text-align:left}
+.rq td.s{font-size:10pt;padding:0 .5mm}
+.rq .t2{margin-top:5.3mm}
+.rq td.nr{border-right:0}.rq td.nl{border-left:0}
+.rq td.top{vertical-align:top;padding-top:.5mm;line-height:6.8mm}
+.rq td.got{font-weight:700}
+.rq .float{margin-top:1mm;font-size:10pt;display:flex;justify-content:space-between;white-space:nowrap;overflow:hidden}
+.rq .side{position:absolute;left:-1mm;top:175mm;bottom:0;writing-mode:vertical-rl;font-size:10pt;line-height:4mm;white-space:nowrap;overflow:hidden}
+.rq .foot{position:absolute;left:0;right:0;bottom:4mm;display:flex;font-size:8pt}
+.rq .foot span{flex:1}.rq .foot span:first-child{padding-left:5mm}.rq .foot span+span{text-align:right;padding-right:4mm}
 @media print{
   @page{size:A4;margin:10mm}
   body.ps>*:not(#slipArea){display:none!important}
@@ -894,18 +904,25 @@ function hasPay(f,p){ return f.items.some(function(x){ return x.pay===p; }); }
 function requestHTML(f){
   var rows="", i, n=Math.max(4,f.items.length);
   for(i=0;i<n;i++){ var x=f.items[i];
-    rows+='<tr><td>'+(x?esc(x.text):"")+'</td><td></td><td></td><td class="am">'+(x?fmt(x.amount):"")+'</td><td>'+(x?esc(x.plan):"")+'</td>'
-      +["cash","check","transfer"].map(function(p){ return '<td class="c">'+(x&&x.pay===p?"v":"")+'</td>'; }).join("")+'</tr>'; }
-  return '<div class="rq"><div class="hd"><img src="../portal-img/logo.png" alt="線東大眾護理之家"><br>請 款 單</div><div class="dt">申請日期:'+esc(f.date)+'</div>'
-    +'<table><colgroup><col style="width:30%"><col style="width:10%"><col style="width:10%"><col style="width:13%"><col style="width:19%"><col style="width:6%"><col style="width:6%"><col style="width:6%"></colgroup>'
-    +'<tr><td colspan="8">'+(f.kind==="pay"?"■":"□")+'支出款項　'+(f.kind==="adv"?"■":"□")+'預支款項　□預支核銷(原預支金額＄　　　　再請款＄　　　　退費＄　　　　)</td></tr>'
-    +'<tr><th>費 用 摘 要</th><th>會計科目</th><th>預算認列<br>代碼</th><th>金　額</th><th>計 畫 名 稱</th><th>現金</th><th>支票</th><th>匯款</th></tr>'+rows
-    +'<tr><th colspan="3">合　計</th><td class="am" colspan="2">'+fmt(f.total)+'</td><td colspan="3"></td></tr>'
-    +'<tr><th>匯款/支票資料</th><td colspan="7">'+(hasPay(f,"check")?"■":"□")+'支票抬頭：　　　　　　　　支票票期/號碼：　　　　　'+(hasPay(f,"transfer")?"■":"□")+'匯款戶名:</td></tr>'
-    +'<tr><th>備　註</th><td colspan="7">'+esc(f.note)+'</td></tr>'
-    +'<tr><td colspan="2">申請人：'+esc(f.who)+'</td><td colspan="3">部門主管：</td><td colspan="3">領款人</td></tr>'
-    +'<tr><td colspan="2">出　納：</td><td colspan="3">財會主管：</td><td colspan="3"></td></tr></table>'
-    +'<div class="cut">原始憑證黏貼勿超過此線</div></div>';
+    rows+='<tr style="height:12mm"><td>'+(x?esc(x.text):"")+'</td><td></td><td></td><td>'+(x?fmt(x.amount):"")+'</td><td>'+(x?esc(x.plan):"")+'</td>'
+      +["cash","check","transfer"].map(function(p){ return '<td class="s">'+(x&&x.pay===p?"v":"")+'</td>'; }).join("")+'</tr>'; }
+  function cols(w){ return '<colgroup>'+w.map(function(v){ return '<col style="width:'+(v/w.reduce(function(a,b){ return a+b; },0)*100).toFixed(3)+'%">'; }).join("")+'</colgroup>'; }
+  function dots(t){ return t.split("").map(function(c){ return '<span>'+c+'</span>'; }).join(""); }
+  var d14="．．．．．．．．．．．．．．";
+  return '<div class="rq"><img class="logo" src="../portal-img/logo.png" alt=""><div class="org">線東大眾護理之家</div>'
+    +'<div class="ttl">請 款 單<span class="dt">申請日期:'+esc(f.date)+'</span></div>'
+    +'<table>'+cols([3119,1276,1125,1560,2400,360,360,375])
+    +'<tr style="height:10mm"><td class="l" colspan="8" style="font-size:11pt">'+(f.kind==="pay"?"■":"□")+'支出款項　'+(f.kind==="adv"?"■":"□")+'預支款項　□預支核銷(原預支金額＄<u>　　　　</u>再請款＄<u>　　　　</u>退費＄<u>　　　　</u>)</td></tr>'
+    +'<tr style="height:8mm"><td>費 用 摘 要</td><td>會計科目</td><td class="s">預算認列代碼</td><td>金　額</td><td>計 畫 名 稱</td><td class="s">現金</td><td class="s">支票</td><td class="s">匯款</td></tr>'+rows
+    +'<tr style="height:11mm"><td colspan="3">合　　計</td><td colspan="2">'+fmt(f.total)+'</td><td></td><td></td><td></td></tr></table>'
+    +'<table class="t2">'+cols([1920,1500,3420,600,3120])
+    +'<tr style="height:20.6mm"><td>匯款/支票資料</td><td class="l top" colspan="4">'+(hasPay(f,"check")?"■":"□")+'支票抬頭：　　　　　　　　　支票票期/號碼：<br><br>'+(hasPay(f,"transfer")?"■":"□")+'匯款戶名:</td></tr>'
+    +'<tr style="height:10mm"><td>備　註</td><td class="l" colspan="4" style="font-size:11pt">'+esc(f.note)+'</td></tr>'
+    +'<tr style="height:12.8mm"><td class="l nr" colspan="2">申請人：　　'+esc(f.who)+'</td><td class="l nl">部門主管：</td><td class="got" rowspan="2">領<br>款<br>人</td><td rowspan="2"></td></tr>'
+    +'<tr style="height:12.8mm"><td class="l nr" colspan="2">出　納：</td><td class="l nl">財會主管：</td></tr></table>'
+    +'<div class="float">'+dots("．．．．．．．．．．．．．．．．．．原．始．憑．證．黏．貼．請．沿．此．線．浮．貼．．．．．．．．．．．．．．．．．．")+'</div>'
+    +'<div class="side">'+d14+"原．始．憑．證．黏．貼．勿．超．過．此．線"+d14+'</div>'
+    +'<div class="foot"><span>表-F2-028</span><span>2014/01/01 製</span></div></div>';
 }
 function loadJSZip(){
   return new Promise(function(ok,bad){
