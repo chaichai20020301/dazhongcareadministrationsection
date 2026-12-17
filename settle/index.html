@@ -849,7 +849,7 @@ function renderSearch(j){
 }
 
 /* ===== 製作請款單（機構費用請款單）：列印／下載 Word，做完可記進現金日報表 ===== */
-var PAY_NAME={cash:"現金",check:"支票",transfer:"匯款"};
+var PAY_NAME={cash:"現金",card:"信用卡",transfer:"匯款"};
 var JSZIP_URL="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 function rocDate(iso){ var p=iso.split("-").map(Number); return (p[0]-1911)+"年"+twoD(p[1])+"月"+twoD(p[2])+"日"; }
 function openRequest(){
@@ -867,7 +867,7 @@ function openRequest(){
   function addRow(){
     var d=document.createElement("div"); d.className="rqrow";
     d.innerHTML='<input class="fld rq-d" placeholder="費用摘要" maxlength="60" autocomplete="off"><input class="fld rq-a" inputmode="numeric" placeholder="金額" autocomplete="off">'
-      +'<select class="fld rq-p"><option value="cash">現金</option><option value="check">支票</option><option value="transfer">匯款</option></select>'
+      +'<select class="fld rq-p"><option value="cash">現金</option><option value="card">信用卡</option><option value="transfer">匯款</option></select>'
       +'<input class="fld rq-n" placeholder="計畫名稱（專案才填）" maxlength="30" autocomplete="off"><button class="btn sec sm" type="button" title="刪掉這筆">✕</button>';
     d.querySelector("button").onclick=function(){ if($("rqRows").children.length>1) d.remove(); };
     $("rqRows").appendChild(d); return d;
@@ -905,7 +905,7 @@ function requestHTML(f){
   var rows="", i, n=Math.max(4,f.items.length);
   for(i=0;i<n;i++){ var x=f.items[i];
     rows+='<tr style="height:12mm"><td>'+(x?esc(x.text):"")+'</td><td></td><td></td><td>'+(x?fmt(x.amount):"")+'</td><td>'+(x?esc(x.plan):"")+'</td>'
-      +["cash","check","transfer"].map(function(p){ return '<td class="s">'+(x&&x.pay===p?"v":"")+'</td>'; }).join("")+'</tr>'; }
+      +["cash","card","transfer"].map(function(p){ return '<td class="s">'+(x&&x.pay===p?"v":"")+'</td>'; }).join("")+'</tr>'; }
   function cols(w){ return '<colgroup>'+w.map(function(v){ return '<col style="width:'+(v/w.reduce(function(a,b){ return a+b; },0)*100).toFixed(3)+'%">'; }).join("")+'</colgroup>'; }
   function dots(t){ return t.split("").map(function(c){ return '<span>'+c+'</span>'; }).join(""); }
   var d14="．．．．．．．．．．．．．．";
@@ -913,10 +913,10 @@ function requestHTML(f){
     +'<div class="ttl">請 款 單<span class="dt">申請日期:'+esc(f.date)+'</span></div>'
     +'<table>'+cols([3119,1276,1125,1560,2400,360,360,375])
     +'<tr style="height:10mm"><td class="l" colspan="8" style="font-size:11pt">'+(f.kind==="pay"?"■":"□")+'支出款項　'+(f.kind==="adv"?"■":"□")+'預支款項　□預支核銷(原預支金額＄<u>　　　　</u>再請款＄<u>　　　　</u>退費＄<u>　　　　</u>)</td></tr>'
-    +'<tr style="height:8mm"><td>費 用 摘 要</td><td>會計科目</td><td class="s">預算認列代碼</td><td>金　額</td><td>計 畫 名 稱</td><td class="s">現金</td><td class="s">支票</td><td class="s">匯款</td></tr>'+rows
+    +'<tr style="height:8mm"><td>費 用 摘 要</td><td>會計科目</td><td class="s">預算認列代碼</td><td>金　額</td><td>計 畫 名 稱</td><td class="s">現金</td><td class="s" style="font-size:8pt;line-height:1.05">信<br>用<br>卡</td><td class="s">匯款</td></tr>'+rows
     +'<tr style="height:11mm"><td colspan="3">合　　計</td><td colspan="2">'+fmt(f.total)+'</td><td></td><td></td><td></td></tr></table>'
     +'<table class="t2">'+cols([1920,1500,3420,600,3120])
-    +'<tr style="height:20.6mm"><td>匯款/支票資料</td><td class="l top" colspan="4">'+(hasPay(f,"check")?"■":"□")+'支票抬頭：　　　　　　　　　支票票期/號碼：<br><br>'+(hasPay(f,"transfer")?"■":"□")+'匯款戶名:</td></tr>'
+    +'<tr style="height:20.6mm"><td>匯款/支票資料</td><td class="l top" colspan="4">'+'□支票抬頭：　　　　　　　　　支票票期/號碼：<br><br>'+(hasPay(f,"transfer")?"■":"□")+'匯款戶名:</td></tr>'
     +'<tr style="height:10mm"><td>備　註</td><td class="l" colspan="4" style="font-size:11pt">'+esc(f.note)+'</td></tr>'
     +'<tr style="height:12.8mm"><td class="l nr" colspan="2">申請人：　　'+esc(f.who)+'</td><td class="l nl">部門主管：</td><td class="got" rowspan="2">領<br>款<br>人</td><td rowspan="2"></td></tr>'
     +'<tr style="height:12.8mm"><td class="l nr" colspan="2">出　納：</td><td class="l nl">財會主管：</td></tr></table>'
@@ -938,8 +938,8 @@ function requestXml(xml,f){
   var at=xml.indexOf("{{DESC}}"), a=Math.max(xml.lastIndexOf("<w:tr>",at),xml.lastIndexOf("<w:tr ",at)), b=xml.indexOf("</w:tr>",at)+7;
   var tpl=xml.slice(a,b), rows="", n=Math.max(4,f.items.length);
   for(var i=0;i<n;i++){ var x=f.items[i];
-    rows+=fill(tpl,{ DESC:x?x.text:"", AMT:x?fmt(x.amount):"", PLAN:x?x.plan:"", C:x&&x.pay==="cash"?"v":"", K:x&&x.pay==="check"?"v":"", T:x&&x.pay==="transfer"?"v":"" }); }
-  return fill(xml.slice(0,a)+rows+xml.slice(b),{ DATE:f.date, B1:f.kind==="pay"?"■":"□", B2:f.kind==="adv"?"■":"□", TOTAL:fmt(f.total), CHK:hasPay(f,"check")?"■":"□", TRF:hasPay(f,"transfer")?"■":"□", NOTE:f.note, APPLICANT:f.who });
+    rows+=fill(tpl,{ DESC:x?x.text:"", AMT:x?fmt(x.amount):"", PLAN:x?x.plan:"", C:x&&x.pay==="cash"?"v":"", K:x&&x.pay==="card"?"v":"", T:x&&x.pay==="transfer"?"v":"" }); }
+  return fill(xml.slice(0,a)+rows+xml.slice(b),{ DATE:f.date, B1:f.kind==="pay"?"■":"□", B2:f.kind==="adv"?"■":"□", TOTAL:fmt(f.total), CHK:"□", TRF:hasPay(f,"transfer")?"■":"□", NOTE:f.note, APPLICANT:f.who });
 }
 function requestDocx(forms){
   return Promise.all([loadJSZip(), fetch("request-template.docx",{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error("tpl"); return r.arrayBuffer(); })]).then(function(v){
@@ -958,7 +958,7 @@ function requestDocx(forms){
     },Promise.resolve());
   });
 }
-/* 做完請款單：問要不要記進現金日報表（現金→現金支出，支票／匯款→未結單據，可以改） */
+/* 做完請款單：問要不要記進現金日報表（現金→現金支出，信用卡／匯款→未結單據，可以改） */
 function askRecord(items){
   var h=$("modalHost");
   var rows=items.map(function(x,i){
