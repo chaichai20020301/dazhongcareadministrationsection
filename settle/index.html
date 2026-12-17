@@ -191,6 +191,17 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
 .rq{position:relative;width:186.5mm;max-width:100%;height:283mm;page:rq;margin:0 auto;overflow:hidden;box-sizing:border-box;background:#fff;color:#000;font:400 12pt/1.3 'BiauKaiTC','BiauKai','DFKai-SB','標楷體','Kaiti TC','STKaiti',serif;page-break-inside:avoid}
 @page rq{size:A4;margin:8mm 6mm 4mm 12mm}
 .rq+.rq{page-break-before:always}
+@page oi{size:A4 landscape;margin:10mm}
+.oi{page:oi;width:250mm;max-width:100%;margin:0 auto;color:#000;font:700 14pt/1.3 'Microsoft JhengHei','PingFang TC','Noto Sans TC',sans-serif;page-break-inside:avoid}
+.oi .hd{text-align:center;font-size:16pt;line-height:8mm}
+.oi .dt{font-size:16pt;line-height:9.5mm}
+.oi table{width:100%;border-collapse:collapse;table-layout:fixed}
+.oi th,.oi td{border:1pt solid #000;height:8.5mm;padding:0 2mm;vertical-align:middle;overflow:hidden;word-break:break-all;text-align:left}
+.oi th{text-align:center;font-size:16pt}
+.oi td.it{font:400 12pt 'BiauKaiTC','BiauKai','DFKai-SB','標楷體','Kaiti TC',serif}
+.oi td.am{text-align:right}
+.oi .sg{display:flex;justify-content:space-between;margin-top:1.5mm;padding:0 2mm}
+.oi .sg span{flex:1}
 .rq .logo{display:block;width:54mm;height:12mm;object-fit:contain;margin:0 auto}
 .rq .org{text-align:center;font-size:14pt;line-height:6.5mm}
 .rq .ttl{position:relative;text-align:center;font-size:18pt;line-height:9mm}
@@ -234,6 +245,7 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
       <span class="sp"></span>
       <button class="btn sec sm" id="btnSearch"><span class="ico" style="--ico:url(../assets/common/icon-search.webp)"></span>搜尋費用</button>
       <button class="btn sec sm" id="btnReq"><span class="ico" style="--ico:url(../assets/common/icon-note.webp)"></span>製作請款單</button>
+      <button class="btn sec sm" id="btnIncome"><span class="ico" style="--ico:url(../assets/common/icon-note.webp)"></span>其他收入單</button>
       <button class="btn sec sm" id="btnRef"><span class="ico" style="--ico:url(../assets/common/icon-refresh.webp)"></span>重新整理</button>
     </div>
 
@@ -959,17 +971,18 @@ function requestDocx(forms){
   });
 }
 /* 做完請款單：問要不要記進現金日報表（現金→現金支出，信用卡／匯款→未結單據，可以改） */
-function askRecord(items){
-  var h=$("modalHost");
+function askRecord(items,kind,iso){
+  var h=$("modalHost"), inc=kind==="income";
+  var opts=inc?[["pettyIn","零用金收入"],["cashIn","現金收入"],["","不記"]]:[["cashOut","現金支出"],["pettyOut","零用金支出"],["bill","未結單據"],["","不記"]];
   var rows=items.map(function(x,i){
-    var def=x.pay==="cash"?"cashOut":"bill";
+    var def=inc?"pettyIn":(x.pay==="cash"?"cashOut":"bill");
     return '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><input class="fld rc-t" data-i="'+i+'" value="'+esc(x.text)+'" maxlength="80" style="flex:2 1 160px;margin:0">'
-      +'<b style="flex:0 0 auto">'+fmt(x.amount)+'</b><span class="sub" style="flex:0 0 auto">'+PAY_NAME[x.pay]+'</span>'
+      +'<b style="flex:0 0 auto">'+fmt(x.amount)+'</b><span class="sub" style="flex:0 0 auto">'+(inc?"":PAY_NAME[x.pay])+'</span>'
       +'<select class="fld rc-b" data-i="'+i+'" style="flex:1 1 140px;margin:0">'
-      +[["cashOut","現金支出"],["pettyOut","零用金支出"],["bill","未結單據"],["","不記"]].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===def?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select></div>';
+      +opts.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===def?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select></div>';
   }).join("");
   h.innerHTML='<div class="modal"><div class="box" style="max-width:640px"><h2>要記進現金日報表嗎？</h2><p class="sub">確認日期、品名和區塊後按「記入日報表」。不記就按「先不要」。</p>'
-    +'<label class="lb">記在哪一天</label><input class="fld" type="date" id="rcDate" value="'+esc(S.date.replace(/\//g,"-"))+'">'+rows
+    +'<label class="lb">記在哪一天</label><input class="fld" type="date" id="rcDate" value="'+esc(iso||S.date.replace(/\//g,"-"))+'">'+rows
     +'<div class="foot"><button class="btn sec" id="mNo">先不要</button><button class="btn main" id="mYes">記入日報表</button></div></div></div>';
   $("mNo").onclick=closeModal;
   var forced={};
@@ -997,6 +1010,77 @@ function askRecord(items){
       });
     }).catch(function(e){ btn.disabled=false; btn.textContent="記入日報表"; netFail(e); });
   };
+}
+
+/* ===== 其他收入單（零用金的收入）：列印／下載 Excel，做完可記進日報表 ===== */
+var OI_MAX=10;
+function openIncome(){
+  if(S.dirty){ say("請先儲存這天的修改，再製作其他收入單。"); return; }
+  var h=$("modalHost");
+  h.innerHTML='<div class="modal"><div class="box" style="max-width:680px"><h2>其他收入單</h2><p class="sub">零用金的收入，例如資源回收。最多 10 筆。</p>'
+    +'<label class="lb">日期</label><input class="fld" type="date" id="oiDate" value="'+esc(S.date.replace(/\//g,"-"))+'">'
+    +'<label class="lb">項目（摘要、金額、備註）</label><div id="oiRows"></div><button class="btn sec sm" id="oiAdd" type="button">＋ 再加一筆</button>'
+    +'<div class="foot"><button class="btn sec" id="mNo">取消</button><button class="btn sec" id="oiXls">下載 Excel</button><button class="btn main" id="oiPrint">列印</button></div></div></div>';
+  function addRow(){
+    if($("oiRows").children.length>=OI_MAX){ say("一張單子最多 10 筆。"); return null; }
+    var d=document.createElement("div"); d.style.cssText="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap";
+    d.innerHTML='<input class="fld oi-d" placeholder="摘要" maxlength="40" autocomplete="off" style="flex:2 1 150px;margin:0"><input class="fld oi-a" inputmode="numeric" placeholder="金額" autocomplete="off" style="flex:1 1 90px;margin:0">'
+      +'<input class="fld oi-n" placeholder="備註" maxlength="30" autocomplete="off" style="flex:2 1 130px;margin:0"><button class="btn sec sm" type="button" title="刪掉這筆">✕</button>';
+    d.querySelector("button").onclick=function(){ if($("oiRows").children.length>1) d.remove(); };
+    $("oiRows").appendChild(d); return d;
+  }
+  addRow().querySelector(".oi-d").focus();
+  $("oiAdd").onclick=function(){ var r=addRow(); if(r) r.querySelector(".oi-d").focus(); };
+  $("mNo").onclick=closeModal;
+  function read(){
+    var items=[], bad="";
+    Array.prototype.forEach.call($("oiRows").children,function(r){
+      var t=r.querySelector(".oi-d").value.trim(), raw=r.querySelector(".oi-a").value.trim(), a=num(raw), note=r.querySelector(".oi-n").value.trim();
+      if(!t&&!raw&&!note) return;
+      if(!t) bad="有一筆沒填摘要。"; else if(!(a===a&&a>0)) bad="「"+t+"」的金額請填大於 0 的數字。";
+      items.push({ text:t, amount:Math.round(a), note:note });
+    });
+    if(!bad&&!items.length) bad="請至少填一筆。";
+    if(!bad&&!$("oiDate").value) bad="請選日期。";
+    if(bad){ say(bad); return null; }
+    var iso=$("oiDate").value;
+    return { iso:iso, date:minguo(iso.replace(/-/g,"/")), items:items, total:items.reduce(function(n,x){ return n+x.amount; },0) };
+  }
+  $("oiPrint").onclick=function(){
+    var d=read(); if(!d) return;
+    closeModal(); printHTML(incomeHTML(d),"已送出列印。如果沒有跳出列印視窗，請檢查瀏覽器是否擋住。"); askRecord(d.items,"income",d.iso);
+  };
+  $("oiXls").onclick=function(){
+    var d=read(); if(!d) return; var b=this; b.disabled=true; b.textContent="處理中…";
+    incomeXlsx(d).then(function(){ closeModal(); say("已下載 Excel。",true); askRecord(d.items,"income",d.iso); })
+      .catch(function(){ b.disabled=false; b.textContent="下載 Excel"; say("產生 Excel 失敗，請檢查網路後再試（需要連網載入 Excel 套件）。"); });
+  };
+}
+function incomeHTML(d){
+  var rows="", i;
+  for(i=0;i<OI_MAX;i++){ var x=d.items[i]; rows+='<tr><td class="it">'+(x?esc(x.text):"")+'</td><td class="am">'+(x?fmt(x.amount):"")+'</td><td class="it">'+(x?esc(x.note):"")+'</td></tr>'; }
+  return '<div class="oi"><div class="hd">線東大眾護理之家<br>其他收入</div><div class="dt">日期:'+esc(d.date)+'</div>'
+    +'<table><colgroup><col style="width:42%"><col style="width:16%"><col style="width:42%"></colgroup><tr><th>摘要</th><th>金額</th><th>備註</th></tr>'+rows
+    +'<tr><td>總和</td><td class="am">'+fmt(d.total)+'</td><td></td></tr></table>'
+    +'<div class="sg"><span>經手人：</span><span>行政主管：</span><span>經理：</span></div></div>';
+}
+function incomeXlsx(d){
+  return loadExcelJS().then(function(ExcelJS){
+    return fetch("other-income-template.xlsx",{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error("xlsx"); return r.arrayBuffer(); }).then(function(buf){
+      var wb=new ExcelJS.Workbook();
+      return wb.xlsx.load(buf).then(function(){
+        var ws=wb.worksheets[0];
+        ws.getCell("A3").value="日期:"+d.date;
+        d.items.forEach(function(x,i){ var r=5+i; ws.getCell("A"+r).value=x.text; ws.getCell("B"+r).value=x.amount; ws.getCell("C"+r).value=x.note||null; });
+        ws.getCell("B15").value={formula:"SUM(B5:B14)",result:d.total};
+        wb.calcProperties={fullCalcOnLoad:true};
+        return wb.xlsx.writeBuffer();
+      });
+    });
+  }).then(function(out){
+    var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+    a.download="其他收入"+d.date.replace(/\./g,"")+".xlsx"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  });
 }
 
 /* ===== 申請零用金（列印領款聯＋會計聯）===== */
@@ -1205,7 +1289,7 @@ function bind(){
   $("depName").addEventListener("keydown",function(ev){ if(ev.key==="Enter"&&!ev.isComposing&&ev.keyCode!==229){ ev.preventDefault(); depSet("project",this.value.trim(),depPicked()); } });
   $("btnSlip").onclick=openSlip;
   $("custAdd").onclick=function(){ if(S.locked){ say("這天已結帳，不能新增。"); return; } custAdd(); };
-  $("btnPetty").onclick=openPetty; $("btnSearch").onclick=openSearch; $("btnReq").onclick=openRequest;
+  $("btnPetty").onclick=openPetty; $("btnSearch").onclick=openSearch; $("btnReq").onclick=openRequest; $("btnIncome").onclick=openIncome;
   $("btnSave").onclick=function(){ save(); };
   $("btnPrint").onclick=printDay; $("btnXlsx").onclick=function(){ saveXlsx(); }; $("btnClose").onclick=closeDay; $("btnReopen").onclick=reopenDay;
   $("btnRef").onclick=function(){ if(S.dirty){ ask("有尚未儲存的修改","重新整理會讓剛剛打的內容消失。","放棄並重新整理","留在這裡",function(){ closeModal(); S.dirty=false; load(S.date); }); } else load(S.date); };
