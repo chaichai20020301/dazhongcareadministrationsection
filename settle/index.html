@@ -186,7 +186,8 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
 .rqrow{display:grid;grid-template-columns:2fr 1fr .9fr 1.4fr auto;gap:6px;margin-bottom:6px;align-items:center}
 .rqrow .fld{margin:0;min-width:0}
 @media (max-width:640px){.rqrow{grid-template-columns:1fr 1fr;border-bottom:1px dashed var(--t-line);padding-bottom:8px}}
-.rq{width:186mm;margin:0 auto;font-family:'Noto Sans TC',sans-serif;color:#000;page-break-inside:avoid}
+@media print{html{background:#fff!important}}
+.rq{width:100%;max-width:186mm;box-sizing:border-box;padding:0 1px;margin:0 auto;font-family:'Noto Sans TC',sans-serif;color:#000;page-break-inside:avoid}
 .rq+.rq{page-break-before:always}
 .rq .hd{text-align:center;font:700 19px/1.5 'Noto Sans TC'}
 .rq .hd img{height:12mm;vertical-align:middle}
