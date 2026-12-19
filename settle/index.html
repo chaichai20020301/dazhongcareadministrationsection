@@ -226,12 +226,22 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
   body.ps::after,body.ps::before{display:none!important}
 }
 
+/* 結帳系統插圖與圖示 */
+.banner img.art{left:auto;right:10px;opacity:1}
+@media (max-width:640px){.banner img.art{display:none}}
+@media (min-width:641px){.banner{min-height:120px;padding-right:250px}}
+.card h2 .ico{width:1.7em;height:1.7em}.card h3 .ico,.lab .ico,.sumline .ico,.depbar .sw .ico{width:1.45em;height:1.45em;vertical-align:-.4em}.modal h2 .ico{width:1.5em;height:1.5em}.btn .ico{width:1.35em;height:1.35em}
+.st-art{display:block;width:min(210px,70%);height:auto;margin:0 auto 6px}
+.warnbox::before,.alert#lowMsg::before,.syncnote::before{content:"";display:inline-block;width:1.25em;height:1.25em;margin-right:6px;vertical-align:-.25em;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.warnbox{--m:url(../assets/settle/icon-mismatch.svg)}
+#lowMsg{--m:url(../assets/settle/icon-lowcash.svg)}
+.syncnote{--m:url(../assets/settle/icon-sync.svg)}
 </style>
 </head>
 <body>
 <div class="v-topbar"><a class="v-back" href="../index.html">&larr; 入口網站</a><img class="v-tb-logo" src="../portal-img/logo.png" alt="線東大眾護理之家"><span class="v-tb-title">結帳管理</span><span class="v-user" id="v-user"><b></b><span></span></span></div>
 <main>
-  <div class="banner"><img src="../kiosk/img/n-g-l.webp" alt="">
+  <div class="banner"><img src="../kiosk/img/n-g-l.webp" alt=""><img class="art" src="../assets/settle/banner.webp" alt="">
     <div><h1>結帳管理</h1><p class="sub">每天的現金收支、零用金、未結單據、住民匯款都記在這裡。存入銀行與零用金餘額會自動算，昨日餘額自動接上。</p></div></div>
   <div class="msg" id="msg"></div>
 
@@ -244,8 +254,8 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
       <button class="btn sec sm" id="dToday">今天</button>
       <span class="sp"></span>
       <button class="btn sec sm" id="btnSearch"><span class="ico" style="--ico:url(../assets/common/icon-search.webp)"></span>搜尋費用</button>
-      <button class="btn sec sm" id="btnReq"><span class="ico" style="--ico:url(../assets/common/icon-note.webp)"></span>製作請款單</button>
-      <button class="btn sec sm" id="btnIncome"><span class="ico" style="--ico:url(../assets/common/icon-note.webp)"></span>其他收入單</button>
+      <button class="btn sec sm" id="btnReq"><span class="ico" style="--ico:url(../assets/settle/icon-request.svg)"></span>製作請款單</button>
+      <button class="btn sec sm" id="btnIncome"><span class="ico" style="--ico:url(../assets/settle/icon-income-slip.svg)"></span>其他收入單</button>
       <button class="btn sec sm" id="btnRef"><span class="ico" style="--ico:url(../assets/common/icon-refresh.webp)"></span>重新整理</button>
     </div>
 
@@ -255,83 +265,83 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
     <div class="cols" id="dayBody">
       <div class="col">
         <section class="card" id="cCash">
-          <h2>現金收支</h2>
+          <h2><span class="ico" style="--ico:url(../assets/settle/block-cash.svg)"></span>現金收支</h2>
           <div class="split"><div class="half">
-          <h3 style="margin-top:0">收入</h3>
+          <h3 style="margin-top:0"><span class="ico" style="--ico:url(../assets/settle/icon-in.svg)"></span> 收入</h3>
           <div class="rows" id="rows-cashIn"></div>
           <button class="btn sec sm addrow" data-add="cashIn"><span class="ico" style="--ico:url(../assets/common/icon-plus.webp)"></span>新增收入</button>
           <div class="sumline"><span>收入合計</span><b id="t-cashIn"></b></div>
 
           </div><div class="half">
-          <h3 class="h3s">支出</h3>
-          <div class="row fixed"><div class="lab">現金存入銀行 <span class="tag gray">自動（試算表公式）</span></div>
+          <h3 class="h3s"><span class="ico" style="--ico:url(../assets/settle/icon-out.svg)"></span> 支出</h3>
+          <div class="row fixed"><div class="lab"><span class="ico" style="--ico:url(../assets/settle/icon-bank.svg)"></span> 現金存入銀行 <span class="tag gray"><span class="ico" style="--ico:url(../assets/settle/icon-auto.svg)"></span> 自動（試算表公式）</span></div>
             <div class="val" id="depVal"></div><span></span></div>
           <div class="depbar" id="depBar">
-            <label class="sw"><input type="checkbox" id="depProj"> 專案存款（勾選的專案款全額存入）</label>
+            <label class="sw"><input type="checkbox" id="depProj"> <span class="ico" style="--ico:url(../assets/settle/icon-project.svg)"></span> 專案存款（勾選的專案款全額存入）</label>
             <div class="depname" id="depNameBox" hidden>
               <input type="text" id="depName" maxlength="40" placeholder="專案名稱，例如：照服員課程學費" autocomplete="off">
               <button class="btn sec sm" id="depApply" type="button">套用</button>
               <div class="deplines" id="depLines"></div>
             </div>
-            <button class="btn sec sm" id="btnSlip" type="button"><span class="ico" style="--ico:url(../assets/common/icon-print.webp)"></span>產生存款單</button>
+            <button class="btn sec sm" id="btnSlip" type="button"><span class="ico" style="--ico:url(../assets/settle/icon-deposit-slip.svg)"></span>產生存款單</button>
             <div class="sub" id="depMsg"></div>
           </div>
           <div class="rows" id="rows-cashOut"></div>
           <button class="btn sec sm addrow" data-add="cashOut"><span class="ico" style="--ico:url(../assets/common/icon-plus.webp)"></span>新增其他支出</button>
           <div class="sumline"><span>支出合計</span><b id="t-cashOut"></b></div>
           </div></div>
-          <div class="sumline sub2"><span>今日現金結餘（轉入零用金）</span><b id="t-transfer"></b></div>
+          <div class="sumline sub2"><span><span class="ico" style="--ico:url(../assets/settle/icon-balance.svg)"></span> 今日現金結餘（轉入零用金）</span><b id="t-transfer"></b></div>
         </section>
 
         <section class="card" id="cPetty">
-          <h2>零用金</h2>
-          <div class="sumline sub2" style="border:0;margin:0 0 4px;padding:0"><span>昨日可用餘額 <button class="link" id="openEdit" hidden>修改</button></span><b id="t-open"></b></div>
+          <h2><span class="ico" style="--ico:url(../assets/settle/block-petty.svg)"></span>零用金</h2>
+          <div class="sumline sub2" style="border:0;margin:0 0 4px;padding:0"><span><span class="ico" style="--ico:url(../assets/settle/icon-carry.svg)"></span> 昨日可用餘額 <button class="link" id="openEdit" hidden><span class="ico" style="--ico:url(../assets/settle/icon-edit.svg)"></span>修改</button></span><b id="t-open"></b></div>
           <div id="openNote" class="alert" hidden></div>
           <div class="split"><div class="half">
-          <h3 style="margin-top:0">收入</h3>
-          <div class="row fixed"><div class="lab">入零用金 <span class="tag gray">自動</span></div><div class="val" id="v-transfer"></div><span></span></div>
+          <h3 style="margin-top:0"><span class="ico" style="--ico:url(../assets/settle/icon-in.svg)"></span> 收入</h3>
+          <div class="row fixed"><div class="lab">入零用金 <span class="tag gray"><span class="ico" style="--ico:url(../assets/settle/icon-auto.svg)"></span> 自動</span></div><div class="val" id="v-transfer"></div><span></span></div>
           <div class="rows" id="rows-pettyIn"></div>
           <button class="btn sec sm addrow" data-add="pettyIn"><span class="ico" style="--ico:url(../assets/common/icon-plus.webp)"></span>新增收入（資源回收、撥補…）</button>
           </div><div class="half">
-          <h3 class="h3s">支出</h3>
+          <h3 class="h3s"><span class="ico" style="--ico:url(../assets/settle/icon-out.svg)"></span> 支出</h3>
           <div class="rows" id="rows-pettyOut"></div>
           <button class="btn sec sm addrow" data-add="pettyOut"><span class="ico" style="--ico:url(../assets/common/icon-plus.webp)"></span>新增支出</button>
           </div></div>
           <div class="sumline"><span>收入合計 (A)</span><b id="t-pettyIn"></b></div>
           <div class="sumline sub2"><span>支出合計 (B)</span><b id="t-pettyOut"></b></div>
-          <div class="sumline sub2"><span>今日收支 (A－B)</span><b id="t-net"></b></div>
+          <div class="sumline sub2"><span><span class="ico" style="--ico:url(../assets/settle/icon-balance.svg)"></span> 今日收支 (A－B)</span><b id="t-net"></b></div>
           <div class="big2" id="endBox"><span>零用金餘額</span><b id="t-end"></b></div>
           <div class="cust" id="custBox">
-            <div class="cust-h"><h3>代保管（住民壓款、司機零用金等）<span class="hint">已含在上面的零用金餘額裡</span></h3><button class="btn sec sm" id="custAdd" type="button">＋ 新增</button></div>
+            <div class="cust-h"><h3><span class="ico" style="--ico:url(../assets/settle/icon-custody.svg)"></span>代保管（住民壓款、司機零用金等）<span class="hint">已含在上面的零用金餘額裡</span></h3><button class="btn sec sm" id="custAdd" type="button">＋ 新增</button></div>
             <div id="custList"></div>
             <div class="sumline sub2"><span>代保管合計</span><b id="t-cust"></b></div>
             <div class="sumline"><span>實際可用（餘額－代保管）</span><b id="t-avail"></b></div>
           </div>
           <div class="alert" id="lowMsg" hidden></div>
-          <div class="pettyact"><button class="btn main" id="btnPetty" type="button">申請零用金</button><span class="sub">實際可用低於 <span id="warnAmt"></span> 時系統會提醒；也可以隨時自己按。</span></div>
+          <div class="pettyact"><button class="btn main" id="btnPetty" type="button"><span class="ico" style="--ico:url(../assets/settle/icon-petty-apply.svg)"></span>申請零用金</button><span class="sub">實際可用低於 <span id="warnAmt"></span> 時系統會提醒；也可以隨時自己按。</span></div>
         </section>
       </div>
 
       <div class="col">
         <section class="card">
-          <h2>未結單據</h2>
+          <h2><span class="ico" style="--ico:url(../assets/settle/block-bill.svg)"></span>未結單據</h2>
           <div class="rows" id="rows-bill"></div>
           <button class="btn sec sm addrow" data-add="bill"><span class="ico" style="--ico:url(../assets/common/icon-plus.webp)"></span>新增單據</button>
           <div class="sumline"><span>合計</span><b id="t-bill"></b></div>
         </section>
         <section class="card">
-          <h2>住民匯款明細 <span class="hint">退款可填負數</span></h2>
+          <h2><span class="ico" style="--ico:url(../assets/settle/block-remit.svg)"></span>住民匯款明細 <span class="hint">退款可填負數</span></h2>
           <div class="rows" id="rows-remit"></div>
           <button class="btn sec sm addrow" data-add="remit"><span class="ico" style="--ico:url(../assets/common/icon-plus.webp)"></span>新增匯款</button>
           <div class="sumline"><span>合計</span><b id="t-remit"></b></div>
-          <h3>備註（還沒結束的特殊事項）</h3>
+          <h3><span class="ico" style="--ico:url(../assets/settle/block-notes.svg)"></span> 備註（還沒結束的特殊事項）</h3>
           <textarea class="notes" id="notes" maxlength="1000" placeholder="自由填寫，會寫進日報表右下角的備註欄"></textarea>
         </section>
       </div>
     </div>
   </div>
   <div id="loading" class="empty">讀取中，請稍候…<br><small id="loadHint"></small></div>
-  <div id="denied" class="empty" hidden>只有主管、行政可以使用結帳管理。</div>
+  <div id="denied" class="empty" hidden><img class="st-art" src="../assets/settle/state-forbidden.webp" alt="">只有主管、行政可以使用結帳管理。</div>
 </main>
 
 <div class="bar" id="bar" hidden><div>
@@ -339,8 +349,8 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
   <div class="st" id="st"></div>
   <button class="btn sec" id="btnPrint" hidden><span class="ico" style="--ico:url(../assets/common/icon-print.webp)"></span>列印</button>
   <button class="btn sec" id="btnXlsx" hidden><span class="ico" style="--ico:url(../assets/common/icon-download.webp)"></span>下載 Excel</button>
-  <button class="btn sec" id="btnReopen" hidden><span class="ico" style="--ico:url(../assets/common/icon-lock.webp)"></span>解鎖</button>
-  <button class="btn sec" id="btnClose" hidden><span class="ico" style="--ico:url(../assets/common/icon-lock.webp)"></span>結帳</button>
+  <button class="btn sec" id="btnReopen" hidden><span class="ico" style="--ico:url(../assets/settle/icon-unlock.svg)"></span>解鎖</button>
+  <button class="btn sec" id="btnClose" hidden><span class="ico" style="--ico:url(../assets/settle/icon-close.svg)"></span>結帳</button>
   <button class="btn main" id="btnSave" disabled><span class="ico" style="--ico:url(../assets/common/icon-check.webp)"></span>儲存</button>
 </div></div>
 <div id="modalHost"></div>
@@ -464,9 +474,9 @@ function applyDay(day){
   if(!day.exists){
     $("dayBody").hidden=true; var e=$("emptyDay"); e.hidden=false;
     var prev = day.prevEnd!=null ? '昨日可用餘額會自動接上前一天（'+esc(day.prevDate)+'）的零用金餘額 <b>'+fmt(day.prevEnd)+'</b>。' : '前面還沒有任何一天，開好後請自己填昨日可用餘額。';
-    e.innerHTML='<div><b>'+esc(dateText(day.date))+'</b> 的日報表還沒開。</div><div>'+prev+'</div>'
+    e.innerHTML='<img class="st-art" src="../assets/settle/state-'+(day.fileFound?'notopen':'nofile')+'.webp" alt=""><div><b>'+esc(dateText(day.date))+'</b> 的日報表還沒開。</div><div>'+prev+'</div>'
       +(day.fileFound?'':'<div>這個月的日報表檔案也還沒有，按下去會一起自動建立（複製上個月的檔案）。</div>')
-      +'<button class="btn main" id="btnCreate">開新的一天</button>';
+      +'<button class="btn main" id="btnCreate"><span class="ico" style="--ico:url(../assets/settle/icon-newday.svg)"></span>開新的一天</button>';
     $("btnCreate").onclick=createDay;
     S.rows={}; BLOCKS.forEach(function(b){ S.rows[b]=[]; }); S.cust=[]; S.base=null;
     paintBar(); setDirty(false); paintDep(); return;
@@ -539,7 +549,7 @@ function save(forceVer){
 function conflict(latest){
   if(S.base&&latest&&latest.exists&&latest.status==="draft"){ mergeIn(latest); showSync("存檔前發現別人也改了這天，已把別人新增的內容加進來，請確認後再按一次儲存。","warn",12000); return; }
   var h=$("modalHost");
-  h.innerHTML='<div class="modal"><div class="box"><h2>這天的內容剛剛被改過</h2><p>試算表上這一天在你開啟之後有變動（可能是別人從系統或直接在試算表改的）。要看最新的內容，還是用你現在打的蓋過去？</p><div class="foot"><button class="btn sec" id="mNew">載入最新版（我的修改會不見）</button><button class="btn warn" id="mOver">用我的覆蓋</button></div></div></div>';
+  h.innerHTML='<div class="modal"><div class="box"><h2><span class="ico" style="--ico:url(../assets/settle/icon-conflict.svg)"></span> 這天的內容剛剛被改過</h2><p>試算表上這一天在你開啟之後有變動（可能是別人從系統或直接在試算表改的）。要看最新的內容，還是用你現在打的蓋過去？</p><div class="foot"><button class="btn sec" id="mNew">載入最新版（我的修改會不見）</button><button class="btn warn" id="mOver">用我的覆蓋</button></div></div></div>';
   $("mNew").onclick=function(){ closeModal(); applyDay(latest); };
   $("mOver").onclick=function(){ closeModal(); save(latest.ver); };
 }
@@ -557,13 +567,13 @@ function printDay(){
     var bin=atob(j.data), arr=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
     var url=URL.createObjectURL(new Blob([arr],{type:"application/pdf"}));
     var h=$("modalHost");
-    h.innerHTML='<div class="modal"><div class="box"><h2>列印檔準備好了</h2><p>按下「開啟」會在新分頁打開 PDF，再用瀏覽器的列印送去印表機。這是試算表原本的版面。</p><div class="foot"><button class="btn sec" id="mNo">關閉</button><a class="btn main" id="mYes" href="'+url+'" target="_blank" rel="noopener" style="text-decoration:none">開啟 PDF</a></div></div></div>';
+    h.innerHTML='<div class="modal"><div class="box"><img class="st-art" src="../assets/settle/state-printready.webp" alt=""><h2>列印檔準備好了</h2><p>按下「開啟」會在新分頁打開 PDF，再用瀏覽器的列印送去印表機。這是試算表原本的版面。</p><div class="foot"><button class="btn sec" id="mNo">關閉</button><a class="btn main" id="mYes" href="'+url+'" target="_blank" rel="noopener" style="text-decoration:none">開啟 PDF</a></div></div></div>';
     $("mNo").onclick=closeModal; $("mYes").onclick=function(){ setTimeout(closeModal,300); };
   }).catch(function(e){ b.disabled=false; netFail(e); });
 }
 function offerXlsx(){
   var h=$("modalHost");
-  h.innerHTML='<div class="modal"><div class="box"><h2>已結帳，要下載這個月的日報表嗎？</h2><p>會下載一份 Excel 檔（包含這個月所有日期的分頁，版面和試算表一樣）。之後也可以按下方的「下載 Excel」再拿。</p><div class="foot"><button class="btn sec" id="mNo">先不要</button><button class="btn main" id="mYes">下載 Excel</button></div></div></div>';
+  h.innerHTML='<div class="modal"><div class="box"><img class="st-art" src="../assets/settle/state-closed.webp" alt=""><h2>已結帳，要下載這個月的日報表嗎？</h2><p>會下載一份 Excel 檔（包含這個月所有日期的分頁，版面和試算表一樣）。之後也可以按下方的「下載 Excel」再拿。</p><div class="foot"><button class="btn sec" id="mNo">先不要</button><button class="btn main" id="mYes">下載 Excel</button></div></div></div>';
   $("mNo").onclick=closeModal; $("mYes").onclick=function(){ closeModal(); saveXlsx(); };
 }
 function saveXlsx(done){   /* 把這天輸出成 Excel 檔下載 */
@@ -981,7 +991,7 @@ function askRecord(items,kind,iso){
       +'<select class="fld rc-b" data-i="'+i+'" style="flex:1 1 140px;margin:0">'
       +opts.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===def?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select></div>';
   }).join("");
-  h.innerHTML='<div class="modal"><div class="box" style="max-width:640px"><h2>要記進現金日報表嗎？</h2><p class="sub">確認日期、品名和區塊後按「記入日報表」。不記就按「先不要」。</p>'
+  h.innerHTML='<div class="modal"><div class="box" style="max-width:640px"><h2><span class="ico" style="--ico:url(../assets/settle/icon-record.svg)"></span> 要記進現金日報表嗎？</h2><p class="sub">確認日期、品名和區塊後按「記入日報表」。不記就按「先不要」。</p>'
     +'<label class="lb">記在哪一天</label><input class="fld" type="date" id="rcDate" value="'+esc(iso||S.date.replace(/\//g,"-"))+'">'+rows
     +'<div class="foot"><button class="btn sec" id="mNo">先不要</button><button class="btn main" id="mYes">記入日報表</button></div></div></div>';
   $("mNo").onclick=closeModal;
