@@ -29,8 +29,6 @@
   /* 頁面下方兩角葉片 */
   .page-leaf{position:fixed;bottom:0;width:105px;z-index:0;pointer-events:none}
   .page-leaf.bl{left:0}.page-leaf.br{right:0}
-  /* 節日版角落植物：放大、不透明 */
-  .gate.holiday .page-leaf{width:clamp(115px,18vw,230px);opacity:1}
 
   /* ---------- 頂列 ---------- */
   .topbar{position:sticky;top:0;z-index:60;background:rgba(250,248,239,.96);border-bottom:1px solid #e3e5d8;
@@ -249,53 +247,6 @@
       </div>
     </div>
   </div>
-
-  <!-- 節日登入畫面：節日前 7 天自動換院區圖與角落植物，過後換回原圖。
-       圖放在 assets/holiday/代號_building|corner-bl|corner-br.webp，放好後把代號加進 ready。
-       預覽：網址後面加 ?holiday=代號（例 ?holiday=dongzhi） -->
-  <script>
-  (function(){
-    var ready = ['dongzhi', 'xmas', 'cny', 'mother', 'nurse', 'midautumn', 'countdown', 'newyear', 'spring', 'father', 'national', 'chongyang', 'lantern', 'dragonboat'];
-    var days = {
-      dongzhi:  ['2026-12-22','2027-12-22','2028-12-21','2029-12-21','2030-12-22'],
-      xmas:     ['2026-12-25','2027-12-25','2028-12-25','2029-12-25','2030-12-25'],
-      cny:      ['2027-02-06','2028-01-26','2029-02-13','2030-02-03'],
-      mother:   ['2027-05-09','2028-05-14','2029-05-13','2030-05-12'],
-      nurse:    ['2027-05-12','2028-05-12','2029-05-12','2030-05-12'],
-      midautumn:['2027-09-15','2028-10-03','2029-09-22','2030-09-12'],
-      chongyang:['2027-10-08','2028-10-26','2029-10-16','2030-10-05'],
-      countdown:['2026-12-31','2027-12-31','2028-12-31','2029-12-31','2030-12-31'],
-      newyear:  ['2027-01-01','2028-01-01','2029-01-01','2030-01-01'],
-      spring:   ['2027-04-05','2028-04-04','2029-04-04','2030-04-05'],
-      father:   ['2027-08-08','2028-08-08','2029-08-08','2030-08-08'],
-      national: ['2026-10-10','2027-10-10','2028-10-10','2029-10-10','2030-10-10'],
-      lantern:  ['2027-02-20','2028-02-09','2029-02-27','2030-02-17'],
-      dragonboat:['2027-06-09','2028-05-28','2029-06-16','2030-06-05']
-    };
-    var after = { cny: 4, newyear: 2 };   // 春節放到初五
-    var now = new Date();
-    var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    var pick = new URLSearchParams(location.search).get('holiday'), best = Infinity;
-    if (!pick) Object.keys(days).forEach(function(key){
-      days[key].forEach(function(d){
-        var diff = (Date.parse(d) - today) / 86400000;   // 距離節日幾天
-        // 同時落在兩個節日時，取先到的那個
-        if (diff <= 7 && diff >= -(after[key] || 0) && diff < best) { best = diff; pick = key; }
-      });
-    });
-    if (ready.indexOf(pick) < 0) return;
-    var gate = document.getElementById('gate');
-    function swap(sel, part){
-      var img = gate.querySelector(sel), orig = img.getAttribute('src');
-      img.onerror = function(){ img.onerror = null; img.src = orig; };
-      img.src = 'assets/holiday/' + pick + '_' + part + '.webp';
-    }
-    gate.classList.add('holiday');
-    swap('.gate-scene img', 'building');
-    swap('.page-leaf.bl', 'corner-bl');
-    swap('.page-leaf.br', 'corner-br');
-  })();
-  </script>
 
   <img class="page-leaf bl" src="kiosk/img/n-c-bl.webp" alt=""><img class="page-leaf br" src="kiosk/img/n-c-br.webp" alt="">
 
@@ -656,5 +607,6 @@
       if(e.key==="Enter"){ e.preventDefault(); doLogin(); }
     });
   </script>
+<script src="assets/common/holiday.js?v=1"></script>
 </body>
 </html>

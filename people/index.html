@@ -313,5 +313,6 @@ $("add").onclick=function(){ openForm(null); }; $("reload").onclick=load; $("can
 $("modal").addEventListener("click",function(e){ if(e.target===$("modal")) closeForm(); });
 if(!token()){ kick(); } else if(ls("portal_role") && ls("portal_role")!=="manager"){ $("tbl").innerHTML='<div class="empty">只有主管可以使用這個頁面。</div>'; $("add").disabled=true; } else load();
 </script>
+<script src="../assets/common/holiday.js?v=1"></script>
 </body>
 </html>

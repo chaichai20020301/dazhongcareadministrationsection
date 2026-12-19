@@ -1448,5 +1448,6 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#dr").classList.contains(
 addEventListener("beforeunload",e=>{if(CUR&&dirty()){e.preventDefault();e.returnValue=""}});
 if(lsGet("portal_role")==="care")showDenied();else reload();   // 護理／行政／主管才載入；照服不在此系統的身份矩陣內
 </script>
+<script src="../assets/common/holiday.js?v=1"></script>
 </body>
 </html>

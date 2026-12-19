@@ -411,5 +411,6 @@ $("edSave").onclick = function(){
   }).catch(function(er){ b.disabled=false; if(er.message!=="unauthorized") $("edErr").textContent = er.message==="nourl" ? "後端還沒設定網址。" : "連線失敗，內容還在，請再按一次儲存。"; });
 };
 </script>
+<script src="../assets/common/holiday.js?v=1"></script>
 </body>
 </html>
