@@ -138,7 +138,6 @@ function bedsForm(d, b, head, type, label) {
   if (type === "book") body = (b.status !== "empty" && b.id ? "<p>這張床現在有人住，只會寫在右側「預約排床個案」。</p>" : "")
     + (waiting.length ? field("從預約清單帶入（新個案不用選）", `<select name="from"><option value="">請選擇</option>${waiting.map((x, i) => `<option value="${i}">${esc(x.name + "　" + x.info)}</option>`).join("")}</select>`).replace("bd-f", "bd-f wide") : "")
     + field("姓名（必填）", '<input name="name" maxlength="20" autocomplete="off">')
-    + (b.status === "empty" ? field("英文拼音（可不填）", '<input name="roman" maxlength="30" autocomplete="off">') : "")
     + field("性別", select("sex", ["男", "女"], "不填"))
     + field("服務類別", select("kind", ["自費", "喘息", "短照", "喘息轉自費", "短照轉自費"], "請選擇"))
     + field("預入住日（未定就空著）", '<input name="start" type="date">')
