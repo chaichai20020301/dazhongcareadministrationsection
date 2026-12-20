@@ -57,17 +57,30 @@ function zip(entries) {
 
 // 把 objectURL/dataURL 縮成 1200px 寬 JPEG，並回傳位元組與長寬
 async function shrink(url, maxW = 1200) {
-  const bmp = await createImageBitmap(await (await fetch(url)).blob());
-  const w = Math.min(maxW, bmp.width), h = Math.round(bmp.height * w / bmp.width);
-  const cv = new OffscreenCanvas(w, h);
-  cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
-  const blob = await cv.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
+  const src = await (await fetch(url)).blob();
+  let pic;
+  try { pic = await createImageBitmap(src); }
+  catch (e) {
+    // 有些手機、照片格式走不了上面那條，改用一般圖片載入
+    pic = await new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => rej(new Error('照片讀不出來'));
+      img.src = url;
+    });
+  }
+  const w = Math.min(maxW, pic.width), h = Math.round(pic.height * w / pic.width);
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(pic, 0, 0, w, h);
+  const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('照片轉檔失敗')), 'image/jpeg', 0.8));
   return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h };
 }
 
 // 把照片縮圖後轉成 base64（存雲端用）。輸入可為 url 字串或 {url, tag}
 async function shrinkAll(list) {
   const out = [];
+  out.failed = 0;
   for (const p of (list || [])) {
     const url = typeof p === 'string' ? p : p.url;
     const tag = typeof p === 'string' ? '__all' : (p.tag || '__all');
@@ -76,7 +89,7 @@ async function shrinkAll(list) {
       let s = '';
       for (let i = 0; i < im.bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, im.bytes.subarray(i, i + 0x8000));
       out.push({ data: btoa(s), tag: tag });
-    } catch (e) { /* 略過壞掉的圖 */ }
+    } catch (e) { out.failed++; }
   }
   return out;
 }

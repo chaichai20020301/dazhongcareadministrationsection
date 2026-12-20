@@ -42,7 +42,7 @@ const post = async (endpoint, payload) => {
     const code = (typeof localStorage !== 'undefined' && localStorage.getItem('handover_code')) || '';
     payload = Object.assign({ token: token, pwd: code }, payload);
   } catch (e) {}
-  const ms = payload && payload.data ? 120000 : 45000;
+  const ms = payload && (payload.data || payload.action === 'photos') ? 120000 : 45000;
   let last;
   for (let i = 0; i < 3; i++) {
     try { return await once(endpoint, payload, ms); }
@@ -80,7 +80,8 @@ async function loadPhotos({ endpoint, rootFolderId, bed, name }) {
   const out = await post(endpoint, { action: 'photos', rootFolderId, bed, resident: name });
   return (out.photos || []).map(p => ({
     url: 'data:image/jpeg;base64,' + (p.data || p),
-    tag: p.tag || '__all'
+    // 合照的標籤 __all 存檔時被後端削成 all，這裡認回來（雲端舊照片也看得到）
+    tag: p.tag && p.tag !== 'all' ? p.tag : '__all'
   }));
 }
 
