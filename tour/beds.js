@@ -36,7 +36,7 @@ function drawBeds() {
     <div class="schips">${[["all", "全部"], ["empty", "只看空床"], ["男", "男可入住"], ["女", "女可入住"]].map(([v, l]) => chip(BEDS.filter, v, l, "bedsFilter")).join("")}</div>
     <div class="bd-key">${Object.keys(BED_LABEL).map(k => `<span class="bd-bed st-${k}">${BED_LABEL[k]}</span>`).join("")}<span class="bd-bed st-empty extra">黃邊＝加床（沒有叫人鈴）</span><span>＊＝清單註記「不清楚個案」</span></div>
     <div class="panel bd-scroll">${bedsPlan(d)}</div>
-    ${d.bookings.length ? `<div class="panel"><h3>預約排床個案</h3><table class="kb-table">${d.bookings.map((x, i) => `<tr><th>${esc(x.name)}</th><td>${esc(x.info)}</td><td>${esc(x.date)}</td><td>${bedsOn(x) ? "" : `<button type="button" class="btn btn-o btn-sm" onclick="bedsUnlist(${i})">取消</button>`}</td></tr>`).join("")}</table></div>` : ""}
+    ${d.bookings.length ? `<div class="panel"><h3>預約排床個案</h3><table class="kb-table">${d.bookings.map((x, i) => `<tr><th>${esc(x.name)}</th><td>${esc(x.info)}</td><td>${esc(x.date)}</td><td><button type="button" class="btn btn-o btn-sm" onclick="bedsEdit(${i})">修改</button>${bedsOn(x) ? "" : ` <button type="button" class="btn btn-o btn-sm" onclick="bedsUnlist(${i})">取消</button>`}</td></tr>`).join("")}</table></div>` : ""}
     ${(d.log || []).length ? `<div class="panel"><h3>最近的床位修改</h3><table class="kb-table">${d.log.map(x => `<tr><th>${esc(x.time.slice(5, 16))}</th><td>${esc(x.by)}</td><td>${esc(x.action + " " + x.bed + "　" + x.note)}</td><td>${x.undone ? "已復原" : `<button type="button" class="btn btn-o btn-sm" onclick="bedsUndo(${Number(x.row)})">復原</button>`}</td></tr>`).join("")}</table></div>` : ""}`;
 }
 
@@ -105,6 +105,17 @@ function bedsWait() {
   bedsForm(d, { id: "", status: "none", name: "" }, "<h3>預約（床位未定）</h3><p class=\"bd-info\">只寫在右側「預約排床個案」，之後點空床按「預床」就能排進去。</p>", "book", "預約");
 }
 
+/* 清單上的「修改」：人在床位格上就開那張床，否則只改清單 */
+function bedsEdit(i) {
+  const name = bedsWho(BEDS.data.bookings[i]), bed = BEDS.data.beds.find(b => b.name === name);
+  if (bed) { bedsShow(bed.id); const x = document.querySelector('.gvm [data-k="edit"]'); if (x) x.click(); return; }
+  const d = document.createElement("div"); d.className = "gvm";
+  d.innerHTML = '<div class="card"></div>';
+  document.body.appendChild(d);
+  d.onclick = e => { if (e.target === d || e.target.classList.contains("cn")) d.remove(); };
+  bedsForm(d, { id: "", status: "none", name: name }, `<h3>修改預約・${esc(name)}</h3>`, "edit", "修改");
+}
+
 async function bedsUnlist(i) {
   const name = bedsWho(BEDS.data.bookings[i]);
   if (!window.confirm(`要把「${name}」從預約清單拿掉嗎？（可以在下方復原）`)) return;
@@ -123,6 +134,7 @@ function bedsShow(id) {
   const b = BEDS.data.beds.find(x => x.id === id);
   const acts = b.status === "empty" ? [["book", "預床"], b.extra ? null : ["sex", b.sex ? "改男女床" : "列進空床清單"]].filter(Boolean)
     : [b.status === "in" ? null : ["checkin", "轉為已入住"], ["move", "轉床／換房"], b.status === "in" ? ["checkout", "退住"] : ["cancel", "取消預床"], ["setEnd", "登記退住日"], ["book", "預下一位"]].filter(Boolean);
+  if (b.status === "booked" || b.status === "tbd" || (b.status === "in" && BEDS.data.bookings.some(x => bedsWho(x) === b.name))) acts.unshift(["edit", "修改預約"]);
   const d = document.createElement("div"); d.className = "gvm";
   const head = `<h3>${esc(b.id)}${b.extra ? "（加床，沒有叫人鈴）" : ""}・${BED_LABEL[b.status]}</h3>
     <p class="bd-info">${esc([b.text, b.sex ? "可入住：" + b.sex : "", b.note, b.end ? "退住日：" + b.end : ""].filter(Boolean).join("\n") || "目前沒有人")}</p>`;
@@ -138,7 +150,7 @@ function bedsForm(d, b, head, type, label) {
   const sexFree = field("空出來的 " + esc(b.id) + " 之後收", select("sexFree", ["男", "女", "皆可"], "請選擇"));
   let body = "";
   const waiting = type === "book" && b.id ? BEDS.data.bookings.filter(x => !bedsOn(x)) : [];
-  if (type === "book") body = (b.status !== "empty" && b.id ? "<p>這張床現在有人住，只會寫在右側「預約排床個案」。</p>" : "")
+  if (type === "book" || type === "edit") body = (type === "book" && b.status !== "empty" && b.id ? "<p>這張床現在有人住，只會寫在右側「預約排床個案」。</p>" : "")
     + (waiting.length ? field("從預約清單帶入（新個案不用選）", `<select name="from"><option value="">請選擇</option>${waiting.map((x, i) => `<option value="${i}">${esc(x.name + "　" + x.info)}</option>`).join("")}</select>`).replace("bd-f", "bd-f wide") : "")
     + field("姓名（必填）", '<input name="name" maxlength="20" autocomplete="off">')
     + field("性別", select("sex", ["男", "女"], "不填"))
@@ -154,6 +166,9 @@ function bedsForm(d, b, head, type, label) {
   else if (type === "sex") body = field("這張空床收", select("sexFree", ["男", "女", "皆可"], "請選擇"));
   else if (type === "setEnd") body = field("退住日（清空＝取消）", `<input name="end" type="date" value="${esc(b.end || "")}">`);
   else body = `<p>${esc(b.name)} 改成黑字（已入住）。</p>`;
+  // 修改預約：把清單上的資料帶進表單
+  const row = type === "edit" ? BEDS.data.bookings.find(x => bedsWho(x) === b.name) : null;
+  if (type === "edit" && !row) body = "<p>右側預約清單沒有這位，日期和服務類別請重新填。</p>" + body;
   const card = d.querySelector(".card");
   card.innerHTML = `${head}<form>${body}<div class="bd-err" role="alert"></div><div class="ac"><button type="button" class="cn">取消</button><button type="submit" class="ok${type === "checkout" || type === "cancel" ? " warn" : ""}">確定${label}</button></div></form>`;
   const form = card.querySelector("form"), err = card.querySelector(".bd-err"), ok = card.querySelector(".ok");
@@ -171,10 +186,16 @@ function bedsForm(d, b, head, type, label) {
       relabel(); ["start2", "end2"].forEach(k => { form[k].value = v[k] || ""; });
     };
   }
+  if (type === "edit") {
+    const v = row ? bedsFill(row) : { name: b.name, kind: "" };
+    if (b.end) { const k = /轉自費$/.test(v.kind) ? "end2" : "end"; v[k] = v[k] || b.end; }
+    const put = () => ["name", "sex", "kind", "start", "end", "start2", "end2"].forEach(k => { form[k].value = v[k] || ""; });
+    put(); form.kind.onchange(); put();
+  }
   form.onsubmit = async e => {
     e.preventDefault();
-    const data = Object.assign(Object.fromEntries(new FormData(form)), { type: type, bed: b.id, expect: b.text });
-    const need = type === "book" ? (!data.name.trim() ? "請填姓名" : !data.kind ? "請選服務類別" : "")
+    const data = Object.assign(Object.fromEntries(new FormData(form)), { type: type, bed: b.id, expect: b.text }, type === "edit" ? { old: b.name } : {});
+    const need = type === "book" || type === "edit" ? (!data.name.trim() ? "請填姓名" : !data.kind ? "請選服務類別" : "")
       : type === "move" && !data.to ? "請選要轉去的床" : ("sexFree" in data && !data.sexFree ? (type === "sex" ? "請選男、女或皆可" : "請選空出來的床之後收男或女") : "");
     if (need) { err.textContent = need; return; }
     ok.disabled = true; err.textContent = "寫入中…";
