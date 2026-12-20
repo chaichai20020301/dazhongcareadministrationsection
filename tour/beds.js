@@ -26,7 +26,7 @@ function drawBeds() {
   box.innerHTML = `${d.testing ? '<div class="fee-alert" role="alert"><b>測試中</b>現在讀寫的是控床表「副本」，不是正式的表</div>' : ""}
     ${due.length ? `<div class="fee-alert" role="alert"><b>退住日到了</b>${due.map(b => `<button type="button" class="ch" onclick="bedsShow('${esc(b.id)}')">${esc(b.id + " " + b.name + " " + bedsMd(b.end))}</button>`).join("")}</div>` : ""}
     <div class="panel bd-top">
-      <span>住民數（含預床）<b>${count(["in", "booked", "tbd"])}</b></span><span>預床 <b>${count(["booked", "tbd"])}</b></span><span>空床 <b>${count(["empty"])}</b></span>
+      <span>住民數 <b>${count(["in"])}</b></span><span>預床 <b>${count(["booked", "tbd"])}</b></span><span>空床 <b>${count(["empty"])}</b></span>
       <label>實際在機構人數（照 Jubo 填）<input type="number" min="0" value="${esc(actual)}" onchange="bedsActual(this.value)"></label>
       <button type="button" class="btn btn-o btn-sm" onclick="bedsLoad()">重新讀取</button>
       <button type="button" class="btn btn-w btn-sm" onclick="bedsWait()">＋預約（床位未定）</button></div>
