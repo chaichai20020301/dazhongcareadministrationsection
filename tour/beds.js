@@ -101,6 +101,22 @@ function bedsFromCase(r) {
   return { name: String(r.elderName).trim(), sex: r.gender || "", kind: kind ? kind[1] : "", start: r.stayStart || "", end: r.stayEnd || "" };
 }
 
+/* 排到床之後，對應的參訪個案改成「已安排床位」：有從個案帶入就用那一筆，否則只認姓名唯一相符的 */
+function bedsLink(name, picked) {
+  if (picked && String(picked.elderName).trim() === name) return picked;
+  const same = ROWS.filter(r => OPEN_ST.includes(r.status) && String(r.elderName || "").trim() === name);
+  return same.length === 1 ? same[0] : null;
+}
+async function bedsMarkCase(c, bedId) {
+  try {
+    const r = await api("save", { fields: { id: c.id, status: "已安排床位", bedNo: bedId }, by: me() });
+    if (!r.ok) throw new Error(r.error);
+    const i = ROWS.findIndex(x => x.id === c.id);
+    if (i >= 0) ROWS[i] = r.row;
+    draw(); toast(`參訪個案已改成「已安排床位」、床號 ${bedId}`);
+  } catch (e) { window.alert(`床位已寫入控床表，但參訪個案「${c.elderName}」沒有更新：${e.message || e}\n請到個案裡手動改狀態和床號。`); }
+}
+
 function bedsFill(x) {
   const info = String(x.info || ""), two = /→.*自費/.test(info), short = /喘息/.test(info) ? "喘息" : /短照/.test(info) ? "短照" : "";
   const iso = s => (s.match(/\d{3}\/\d{1,2}\/\d{1,2}/g) || []).map(t => { const [y, m, d] = t.split("/"); return `${+y + 1911}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; });
@@ -193,6 +209,7 @@ function bedsForm(d, b, head, type, label) {
   // 修改預約：把清單上的資料帶進表單
   const row = type === "edit" ? BEDS.data.bookings.find(x => bedsWho(x) === b.name) : null;
   if (type === "edit" && !row) body = "<p>右側預約清單沒有這位，日期和服務類別請重新填。</p>" + body;
+  if (type === "book" && b.id) body += `<p class="bd-info">找得到這位的參訪個案時，會一併改成「已安排床位」、床號 ${esc(b.id)}。</p>`;
   const card = d.querySelector(".card");
   card.innerHTML = `${head}<form>${body}<div class="bd-err" role="alert"></div><div class="ac"><button type="button" class="cn">取消</button><button type="submit" class="ok${type === "checkout" || type === "cancel" ? " warn" : ""}">確定${label}</button></div></form>`;
   const form = card.querySelector("form"), err = card.querySelector(".bd-err"), ok = card.querySelector(".ok");
@@ -228,6 +245,10 @@ function bedsForm(d, b, head, type, label) {
       const r = await api("beds.op", data);
       if (!r.ok) throw new Error(r.error);
       d.remove(); toast("已寫入控床表");
+      if (type === "book" && b.id) {
+        const c = bedsLink(data.name.trim(), form.fromCase && form.fromCase.value !== "" ? cases[form.fromCase.value] : null);
+        if (c) await bedsMarkCase(c, b.id);
+      }
       if (r.warnings && r.warnings.length) window.alert(r.warnings.join("\n"));
       bedsLoad();
     } catch (x) { ok.disabled = false; err.textContent = "沒有成功：" + (x.message || x) + "（請先重新讀取確認有沒有寫進去）"; }
