@@ -90,6 +90,17 @@ const bedsMd = s => Number(s.slice(5, 7)) + "/" + Number(s.slice(8, 10));
 const bedsWho = x => String(x.name || "").split(/[-－(（\n]/)[0].trim();
 const bedsOn = x => BEDS.data.beds.some(b => b.name === bedsWho(x));
 const bedsCanPay = x => /→.*自費/.test(x.info) && BEDS.data.beds.some(b => b.name === bedsWho(x) && b.status === "in");
+/* 可帶入預床的參訪個案：還沒入住、沒放棄、也還不在床位或清單上。已安排床位的排最前面，預入住床號是這張床的更優先 */
+function bedsCases(bedId) {
+  const used = new Set(BEDS.data.beds.map(b => b.name).concat(BEDS.data.bookings.map(bedsWho)));
+  const rank = r => (bedId && String(r.bedNo || "").trim() === bedId ? 100 : 0) + OPEN_ST.indexOf(r.status);
+  return ROWS.filter(r => r.elderName && OPEN_ST.includes(r.status) && !used.has(String(r.elderName).trim())).sort((a, b) => rank(b) - rank(a));
+}
+function bedsFromCase(r) {
+  const kind = /^(喘息|短照|自費)/.exec(r.serviceType || "");
+  return { name: String(r.elderName).trim(), sex: r.gender || "", kind: kind ? kind[1] : "", start: r.stayStart || "", end: r.stayEnd || "" };
+}
+
 function bedsFill(x) {
   const info = String(x.info || ""), two = /→.*自費/.test(info), short = /喘息/.test(info) ? "喘息" : /短照/.test(info) ? "短照" : "";
   const iso = s => (s.match(/\d{3}\/\d{1,2}\/\d{1,2}/g) || []).map(t => { const [y, m, d] = t.split("/"); return `${+y + 1911}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; });
@@ -161,7 +172,9 @@ function bedsForm(d, b, head, type, label) {
   const sexFree = field("空出來的 " + esc(b.id) + " 之後收", select("sexFree", ["男", "女", "皆可"], "請選擇"));
   let body = "";
   const waiting = type === "book" && b.id ? BEDS.data.bookings.filter(x => !bedsOn(x)) : [];
+  const cases = type === "book" ? bedsCases(b.id) : [];
   if (type === "book" || type === "edit") body = (type === "book" && b.status !== "empty" && b.id ? "<p>這張床現在有人住，只會寫在右側「預約排床個案」。</p>" : "")
+    + (cases.length ? field("從參訪個案帶入（新個案不用選）", `<select name="fromCase"><option value="">請選擇</option>${cases.map((r, i) => `<option value="${i}">${esc([r.elderName, r.status, r.bedNo ? "床 " + r.bedNo : "", r.stayStart ? bedsMd(r.stayStart) + " 入住" : r.expectedStay || ""].filter(Boolean).join("・"))}</option>`).join("")}</select>`).replace("bd-f", "bd-f wide") : "")
     + (waiting.length ? field("從預約清單帶入（新個案不用選）", `<select name="from"><option value="">請選擇</option>${waiting.map((x, i) => `<option value="${i}">${esc(x.name + "　" + x.info)}</option>`).join("")}</select>`).replace("bd-f", "bd-f wide") : "")
     + field("姓名（必填）", '<input name="name" maxlength="20" autocomplete="off">')
     + field("性別", select("sex", ["男", "女"], "不填"))
@@ -191,11 +204,12 @@ function bedsForm(d, b, head, type, label) {
       form.querySelectorAll("[data-second]").forEach(x => { x.closest("label").hidden = !two; if (!two) x.value = ""; });
     };
     form.kind.onchange = relabel; relabel();
-    if (form.from) form.from.onchange = () => {
-      const v = form.from.value === "" ? {} : bedsFill(waiting[form.from.value]);
-      ["name", "sex", "kind", "start", "end", "start2", "end2"].forEach(k => { form[k].value = v[k] || ""; });
-      relabel(); ["start2", "end2"].forEach(k => { form[k].value = v[k] || ""; });
+    const fill = v => {
+      const put = () => ["name", "sex", "kind", "start", "end", "start2", "end2"].forEach(k => { form[k].value = v[k] || ""; });
+      put(); relabel(); put();
     };
+    if (form.from) form.from.onchange = () => { if (form.fromCase) form.fromCase.value = ""; fill(form.from.value === "" ? {} : bedsFill(waiting[form.from.value])); };
+    if (form.fromCase) form.fromCase.onchange = () => { if (form.from) form.from.value = ""; fill(form.fromCase.value === "" ? {} : bedsFromCase(cases[form.fromCase.value])); };
   }
   if (type === "edit") {
     const v = row ? bedsFill(row) : { name: b.name, kind: "" };
