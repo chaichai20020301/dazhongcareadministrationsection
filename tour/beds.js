@@ -28,14 +28,15 @@ function drawBeds() {
     <div class="panel bd-top">
       <span>住民數（含預床）<b>${count(["in", "booked", "tbd"])}</b></span><span>預床 <b>${count(["booked", "tbd"])}</b></span><span>空床 <b>${count(["empty"])}</b></span>
       <label>實際在機構人數（照 Jubo 填）<input type="number" min="0" value="${esc(actual)}" onchange="bedsActual(this.value)"></label>
-      <button type="button" class="btn btn-o btn-sm" onclick="bedsLoad()">重新讀取</button></div>
+      <button type="button" class="btn btn-o btn-sm" onclick="bedsLoad()">重新讀取</button>
+      <button type="button" class="btn btn-w btn-sm" onclick="bedsWait()">＋預約（床位未定）</button></div>
     ${actual && Number(actual) < 90 ? '<div class="fee-alert" role="alert"><b>低於 90 床</b>要主動向老闆報告</div>' : ""}
     ${d.issues.length ? `<div class="panel"><h3>控床表有 ${d.issues.length} 個地方要看一下</h3><ul class="kb-ul">${d.issues.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     <div class="schips">${["2F", "3F", "5F"].map(f => chip(BEDS.floor, f, f, "bedsFloor")).join("")}</div>
     <div class="schips">${[["all", "全部"], ["empty", "只看空床"], ["男", "男可入住"], ["女", "女可入住"]].map(([v, l]) => chip(BEDS.filter, v, l, "bedsFilter")).join("")}</div>
     <div class="bd-key">${Object.keys(BED_LABEL).map(k => `<span class="bd-bed st-${k}">${BED_LABEL[k]}</span>`).join("")}<span class="bd-bed st-empty extra">黃邊＝加床（沒有叫人鈴）</span><span>＊＝清單註記「不清楚個案」</span></div>
     <div class="panel bd-scroll">${bedsPlan(d)}</div>
-    ${d.bookings.length ? `<div class="panel"><h3>預約排床個案</h3><table class="kb-table">${d.bookings.map(x => `<tr><th>${esc(x.name)}</th><td>${esc(x.info)}</td><td>${esc(x.date)}</td></tr>`).join("")}</table></div>` : ""}
+    ${d.bookings.length ? `<div class="panel"><h3>預約排床個案</h3><table class="kb-table">${d.bookings.map((x, i) => `<tr><th>${esc(x.name)}</th><td>${esc(x.info)}</td><td>${esc(x.date)}</td><td>${bedsOn(x) ? "" : `<button type="button" class="btn btn-o btn-sm" onclick="bedsUnlist(${i})">取消</button>`}</td></tr>`).join("")}</table></div>` : ""}
     ${(d.log || []).length ? `<div class="panel"><h3>最近的床位修改</h3><table class="kb-table">${d.log.map(x => `<tr><th>${esc(x.time.slice(5, 16))}</th><td>${esc(x.by)}</td><td>${esc(x.action + " " + x.bed + "　" + x.note)}</td><td>${x.undone ? "已復原" : `<button type="button" class="btn btn-o btn-sm" onclick="bedsUndo(${Number(x.row)})">復原</button>`}</td></tr>`).join("")}</table></div>` : ""}`;
 }
 
@@ -85,6 +86,35 @@ function bedsFilter(f) { BEDS.filter = f; drawBeds(); }
 function bedsActual(v) { lsSet("tour_beds_actual", v); drawBeds(); }
 const bedsMd = s => Number(s.slice(5, 7)) + "/" + Number(s.slice(8, 10));
 
+/* 右側清單的一筆：名字、有沒有寫在床位格上、填回表單用的值 */
+const bedsWho = x => String(x.name || "").split(/[-－(（\n]/)[0].trim();
+const bedsOn = x => BEDS.data.beds.some(b => b.name === bedsWho(x));
+function bedsFill(x) {
+  const info = String(x.info || ""), two = /→.*自費/.test(info), short = /喘息/.test(info) ? "喘息" : /短照/.test(info) ? "短照" : "";
+  const iso = s => (s.match(/\d{3}\/\d{1,2}\/\d{1,2}/g) || []).map(t => { const [y, m, d] = t.split("/"); return `${+y + 1911}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; });
+  const [a, b] = String(x.date || "").split("→").map(iso);
+  return { name: bedsWho(x), sex: (/[-－](男|女)/.exec(x.name) || [])[1] || "", kind: short ? short + (two ? "轉自費" : "") : "自費",
+    start: a[0] || "", end: a[1] || "", start2: (b || [])[0] || "", end2: (b || [])[1] || "" };
+}
+
+function bedsWait() {
+  const d = document.createElement("div"); d.className = "gvm";
+  d.innerHTML = '<div class="card"></div>';
+  document.body.appendChild(d);
+  d.onclick = e => { if (e.target === d || e.target.classList.contains("cn")) d.remove(); };
+  bedsForm(d, { id: "", status: "none", name: "" }, "<h3>預約（床位未定）</h3><p class=\"bd-info\">只寫在右側「預約排床個案」，之後點空床按「預床」就能排進去。</p>", "book", "預約");
+}
+
+async function bedsUnlist(i) {
+  const name = bedsWho(BEDS.data.bookings[i]);
+  if (!window.confirm(`要把「${name}」從預約清單拿掉嗎？（可以在下方復原）`)) return;
+  try {
+    const r = await api("beds.op", { type: "unlist", bed: "", name: name });
+    if (!r.ok) throw new Error(r.error);
+    toast("已寫入控床表"); bedsLoad();
+  } catch (e) { window.alert("沒有成功：" + (e.message || e)); }
+}
+
 /* 點床位：先看資料與可做的動作，選了動作再填表 */
 function bedsShow(id) {
   const b = BEDS.data.beds.find(x => x.id === id);
@@ -104,7 +134,9 @@ function bedsForm(d, b, head, type, label) {
   const select = (name, list, first) => `<select name="${name}">${first ? `<option value="">${first}</option>` : ""}${list.map(x => `<option>${x}</option>`).join("")}</select>`;
   const sexFree = field("空出來的 " + esc(b.id) + " 之後收", select("sexFree", ["男", "女", "皆可"], "請選擇"));
   let body = "";
-  if (type === "book") body = (b.status !== "empty" ? "<p>這張床現在有人住，只會寫在右側「預約排床個案」。</p>" : "")
+  const waiting = type === "book" && b.id ? BEDS.data.bookings.filter(x => !bedsOn(x)) : [];
+  if (type === "book") body = (b.status !== "empty" && b.id ? "<p>這張床現在有人住，只會寫在右側「預約排床個案」。</p>" : "")
+    + (waiting.length ? field("從預約清單帶入（新個案不用選）", `<select name="from"><option value="">請選擇</option>${waiting.map((x, i) => `<option value="${i}">${esc(x.name + "　" + x.info)}</option>`).join("")}</select>`).replace("bd-f", "bd-f wide") : "")
     + field("姓名（必填）", '<input name="name" maxlength="20" autocomplete="off">')
     + (b.status === "empty" ? field("英文拼音（可不填）", '<input name="roman" maxlength="30" autocomplete="off">') : "")
     + field("性別", select("sex", ["男", "女"], "不填"))
@@ -130,6 +162,11 @@ function bedsForm(d, b, head, type, label) {
       form.querySelectorAll("[data-second]").forEach(x => { x.closest("label").hidden = !two; if (!two) x.value = ""; });
     };
     form.kind.onchange = relabel; relabel();
+    if (form.from) form.from.onchange = () => {
+      const v = form.from.value === "" ? {} : bedsFill(waiting[form.from.value]);
+      ["name", "sex", "kind", "start", "end", "start2", "end2"].forEach(k => { form[k].value = v[k] || ""; });
+      relabel(); ["start2", "end2"].forEach(k => { form[k].value = v[k] || ""; });
+    };
   }
   form.onsubmit = async e => {
     e.preventDefault();
