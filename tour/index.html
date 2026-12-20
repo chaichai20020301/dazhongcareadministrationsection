@@ -401,6 +401,20 @@ tr.row:hover{background:#F3F6EC}
 .bd-bed{display:flex;justify-content:space-between;gap:6px;border:1px solid #c9c9bd;border-radius:8px;padding:6px 8px;cursor:pointer;background:#e8e6dc;font:inherit;font-size:13px;text-align:left;color:#222}
 .bd-bed.st-empty{background:#fff;border:2px dashed var(--g)}.bd-bed.st-booked{background:#d6e8fb;border-color:#3b7fc4}.bd-bed.st-tbd{background:#eef5fd;border:2px dashed #3b7fc4}
 .bd-bed.extra{box-shadow:inset 6px 0 0 #f2c200;padding-left:12px}.bd-bed.dim{opacity:.18}
+/* 床位彈窗表單：比照新增紀錄的欄位樣式 */
+.gvm .card{max-height:calc(100vh - 32px);overflow:auto}
+.gvm form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:4px}
+.gvm form>p,.gvm form>.bd-err,.gvm form>.ac{grid-column:1/-1;margin:0}
+.gvm .bd-f{display:block;min-width:0;margin:0}
+.gvm .bd-f:only-of-type{grid-column:1/-1}
+.gvm .bd-f[hidden]{display:none}
+.gvm .bd-f span{display:block;font-size:12.5px;color:var(--sub);font-weight:700;margin-bottom:3px}
+.gvm .bd-f input,.gvm .bd-f select{width:100%;height:40px;padding:6px 10px;border:1.5px solid #D3D8C8;border-radius:10px;background:#fff;box-sizing:border-box;min-width:0}
+.gvm .bd-f input[type=date]{-webkit-appearance:none;appearance:none}
+.gvm .bd-err{color:var(--red);font-size:13.5px;font-weight:700}.gvm .bd-err:empty{display:none}
+.gvm form .ac .ok{background:var(--g);border-color:var(--g);color:#fff}
+.gvm form .ac .ok.warn{background:var(--red);border-color:var(--red)}
+@media (max-width:420px){.gvm form{grid-template-columns:1fr}}
 .bd-key{display:flex;flex-wrap:wrap;gap:8px}.bd-key span{pointer-events:none;font-size:12px}
 .bd-info{white-space:pre-line}.bd-f{display:block;margin:8px 0}.bd-f span{display:block;font-size:13px}.bd-f input,.bd-f select{width:100%;box-sizing:border-box}.bd-err{color:#b03a2e;font-size:13px;min-height:1.4em}.gvm .card{max-height:90vh;overflow:auto}
 .bd-scroll{overflow-x:auto}.bd-plan{width:100%;min-width:920px;height:auto;display:block;font-family:inherit}
@@ -418,7 +432,7 @@ tr.row:hover{background:#F3F6EC}
 .kb-act{display:flex;gap:8px;margin-top:10px}#v-kb textarea{width:100%;line-height:1.5}
 @media(max-width:800px){.kb-grid,.kb-two{grid-template-columns:1fr}}
 </style>
-<script src="fees.js?v=3"></script><script src="fee-ui.js?v=6"></script><script src="kb.js?v=4"></script><script src="beds.js?v=6"></script>
+<script src="fees.js?v=3"></script><script src="fee-ui.js?v=6"></script><script src="kb.js?v=4"></script><script src="beds.js?v=8"></script>
 <script src="bed-msg.js?v=1"></script>
 <link rel="stylesheet" href="../assets/common/motion.css?v=2"><script defer src="../assets/common/motion.js?v=2"></script>
 </head>

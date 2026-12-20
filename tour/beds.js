@@ -108,9 +108,11 @@ function bedsForm(d, b, head, type, label) {
     + field("姓名（必填）", '<input name="name" maxlength="20" autocomplete="off">')
     + (b.status === "empty" ? field("英文拼音（可不填）", '<input name="roman" maxlength="30" autocomplete="off">') : "")
     + field("性別", select("sex", ["男", "女"], "不填"))
-    + field("服務類別", select("kind", ["自費", "喘息", "短照", "喘息轉自費"], "請選擇"))
+    + field("服務類別", select("kind", ["自費", "喘息", "短照", "喘息轉自費", "短照轉自費"], "請選擇"))
     + field("預入住日（未定就空著）", '<input name="start" type="date">')
-    + field("退住日（知道才填）", '<input name="end" type="date">');
+    + field("退住日（知道才填）", '<input name="end" type="date">')
+    + field("轉自費日（未定就空著）", '<input name="start2" type="date" data-second>')
+    + field("自費退住日（知道才填）", '<input name="end2" type="date" data-second>');
   else if (type === "move") {
     const free = BEDS.data.beds.filter(x => x.status === "empty");
     body = field("轉到哪張空床", `<select name="to"><option value="">請選擇</option>${free.map(x => `<option value="${esc(x.id)}">${esc(x.id + (x.sex ? "（" + x.sex + "）" : "") + (x.extra ? " 加床" : ""))}</option>`).join("")}</select>`) + (b.extra ? "" : sexFree);
@@ -118,8 +120,17 @@ function bedsForm(d, b, head, type, label) {
   else if (type === "setEnd") body = field("退住日（清空＝取消）", `<input name="end" type="date" value="${esc(b.end || "")}">`);
   else body = `<p>${esc(b.name)} 改成黑字（已入住）。</p>`;
   const card = d.querySelector(".card");
-  card.innerHTML = `${head}<form>${body}<div class="bd-err" role="alert"></div><div class="ac"><button type="button" class="cn">取消</button><button type="submit" class="ok">確定${label}</button></div></form>`;
+  card.innerHTML = `${head}<form>${body}<div class="bd-err" role="alert"></div><div class="ac"><button type="button" class="cn">取消</button><button type="submit" class="ok${type === "checkout" || type === "cancel" ? " warn" : ""}">確定${label}</button></div></form>`;
   const form = card.querySelector("form"), err = card.querySelector(".bd-err"), ok = card.querySelector(".ok");
+  if (form.kind) {   // 選「轉自費」才出現第二段日期，第一段的名稱跟著換
+    const relabel = () => {
+      const k = form.kind.value, two = /轉自費$/.test(k), short = k.replace("轉自費", ""), name = x => x.closest("label").querySelector("span");
+      name(form.start).textContent = two ? short + "入住日（未定就空著）" : "預入住日（未定就空著）";
+      name(form.end).textContent = two ? short + "結束日（知道才填）" : "退住日（知道才填）";
+      form.querySelectorAll("[data-second]").forEach(x => { x.closest("label").hidden = !two; if (!two) x.value = ""; });
+    };
+    form.kind.onchange = relabel; relabel();
+  }
   form.onsubmit = async e => {
     e.preventDefault();
     const data = Object.assign(Object.fromEntries(new FormData(form)), { type: type, bed: b.id, expect: b.text });
