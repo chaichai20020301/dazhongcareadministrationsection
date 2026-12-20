@@ -211,6 +211,9 @@ function bedsForm(d, b, head, type, label) {
   const row = type === "edit" ? BEDS.data.bookings.find(x => bedsWho(x) === b.name) : null;
   if (type === "edit" && !row) body = "<p>右側預約清單沒有這位，日期和服務類別請重新填。</p>" + body;
   if (type === "book" && b.id) body += `<p class="bd-info">找得到這位的參訪個案時，會一併改成「已安排床位」、床號 ${esc(b.id)}。</p>`;
+  const warn = '<p class="bd-warn" role="note">加床（沒有叫人鈴）：只收不清楚或看不到的個案</p>';
+  if ((type === "book" || type === "edit") && b.extra) body = warn + body;
+  if (type === "move") body += warn.replace('role="note"', 'role="note" hidden');
   const card = d.querySelector(".card");
   card.innerHTML = `${head}<form>${body}<div class="bd-err" role="alert"></div><div class="ac"><button type="button" class="cn">取消</button><button type="submit" class="ok${type === "checkout" || type === "cancel" ? " warn" : ""}">確定${label}</button></div></form>`;
   const form = card.querySelector("form"), err = card.querySelector(".bd-err"), ok = card.querySelector(".ok");
@@ -235,6 +238,10 @@ function bedsForm(d, b, head, type, label) {
     const put = () => ["name", "sex", "kind", "start", "end", "start2", "end2"].forEach(k => { form[k].value = v[k] || ""; });
     put(); form.kind.onchange(); put();
   }
+  if (type === "move") form.to.onchange = () => {   // 轉去加床時才提醒
+    const to = BEDS.data.beds.find(x => x.id === form.to.value);
+    form.querySelector(".bd-warn").hidden = !(to && to.extra);
+  };
   if (type === "sex") form.sexFree.value = b.sex || "";
   form.onsubmit = async e => {
     e.preventDefault();
