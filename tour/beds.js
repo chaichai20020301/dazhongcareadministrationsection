@@ -1,4 +1,4 @@
-/* 床位地圖（只讀）。資料一律登入後向後端讀，這個公開檔案裡不放任何姓名。 */
+/* 床位地圖與預床、轉床、退住（寫回控床表）。資料一律登入後向後端讀，這個公開檔案裡不放任何姓名。 */
 const BEDS = { data: null, floor: "2F", filter: "all", loading: false, error: "" };
 const BED_LABEL = { in: "已入住", booked: "已預床", tbd: "預床・日期未定", empty: "空床" };
 
@@ -22,7 +22,10 @@ function drawBeds() {
   const count = s => d.beds.filter(b => s.includes(b.status)).length;
   const actual = lsGet("tour_beds_actual") || "";
   const chip = (cur, v, label, fn) => `<button type="button" class="ch${cur === v ? " on" : ""}" onclick="${fn}('${v}')">${label}</button>`;
-  box.innerHTML = `<div class="panel bd-top">
+  const t = today(), due = d.beds.filter(b => b.end && b.end <= t);
+  box.innerHTML = `${d.testing ? '<div class="fee-alert" role="alert"><b>測試中</b>現在讀寫的是控床表「副本」，不是正式的表</div>' : ""}
+    ${due.length ? `<div class="fee-alert" role="alert"><b>退住日到了</b>${due.map(b => `<button type="button" class="ch" onclick="bedsShow('${esc(b.id)}')">${esc(b.id + " " + b.name + " " + bedsMd(b.end))}</button>`).join("")}</div>` : ""}
+    <div class="panel bd-top">
       <span>住民數（含預床）<b>${count(["in", "booked", "tbd"])}</b></span><span>預床 <b>${count(["booked", "tbd"])}</b></span><span>空床 <b>${count(["empty"])}</b></span>
       <label>實際在機構人數（照 Jubo 填）<input type="number" min="0" value="${esc(actual)}" onchange="bedsActual(this.value)"></label>
       <button type="button" class="btn btn-o btn-sm" onclick="bedsLoad()">重新讀取</button></div>
@@ -32,7 +35,8 @@ function drawBeds() {
     <div class="schips">${[["all", "全部"], ["empty", "只看空床"], ["男", "男可入住"], ["女", "女可入住"]].map(([v, l]) => chip(BEDS.filter, v, l, "bedsFilter")).join("")}</div>
     <div class="bd-key">${Object.keys(BED_LABEL).map(k => `<span class="bd-bed st-${k}">${BED_LABEL[k]}</span>`).join("")}<span class="bd-bed st-empty extra">黃邊＝加床（沒有叫人鈴）</span><span>＊＝清單註記「不清楚個案」</span></div>
     <div class="panel bd-scroll">${bedsPlan(d)}</div>
-    ${d.bookings.length ? `<div class="panel"><h3>預約排床個案</h3><table class="kb-table">${d.bookings.map(x => `<tr><th>${esc(x.name)}</th><td>${esc(x.info)}</td><td>${esc(x.date)}</td></tr>`).join("")}</table></div>` : ""}`;
+    ${d.bookings.length ? `<div class="panel"><h3>預約排床個案</h3><table class="kb-table">${d.bookings.map(x => `<tr><th>${esc(x.name)}</th><td>${esc(x.info)}</td><td>${esc(x.date)}</td></tr>`).join("")}</table></div>` : ""}
+    ${(d.log || []).length ? `<div class="panel"><h3>最近的床位修改</h3><table class="kb-table">${d.log.map(x => `<tr><th>${esc(x.time.slice(5, 16))}</th><td>${esc(x.by)}</td><td>${esc(x.action + " " + x.bed + "　" + x.note)}</td><td>${x.undone ? "已復原" : `<button type="button" class="btn btn-o btn-sm" onclick="bedsUndo(${Number(x.row)})">復原</button>`}</td></tr>`).join("")}</table></div>` : ""}`;
 }
 
 /* 平面圖：座標照消防簡報的樓層圖描出（只留隔間與房號，不放消防標記）。2F、3F 格局相同。 */
@@ -79,7 +83,66 @@ function bedsPlan(d) {
 function bedsFloor(f) { BEDS.floor = f; drawBeds(); }
 function bedsFilter(f) { BEDS.filter = f; drawBeds(); }
 function bedsActual(v) { lsSet("tour_beds_actual", v); drawBeds(); }
+const bedsMd = s => Number(s.slice(5, 7)) + "/" + Number(s.slice(8, 10));
+
+/* 點床位：先看資料與可做的動作，選了動作再填表 */
 function bedsShow(id) {
   const b = BEDS.data.beds.find(x => x.id === id);
-  window.alert([`${b.id}${b.extra ? "（加床）" : ""}`, BED_LABEL[b.status], b.text, b.sex ? "可入住：" + b.sex : "", b.note].filter(Boolean).join("\n"));
+  const acts = b.status === "empty" ? [["book", "預床"]]
+    : [b.status === "in" ? null : ["checkin", "轉為已入住"], ["move", "轉床／換房"], b.status === "in" ? ["checkout", "退住"] : ["cancel", "取消預床"], ["setEnd", "登記退住日"], ["book", "預下一位"]].filter(Boolean);
+  const d = document.createElement("div"); d.className = "gvm";
+  const head = `<h3>${esc(b.id)}${b.extra ? "（加床，沒有叫人鈴）" : ""}・${BED_LABEL[b.status]}</h3>
+    <p class="bd-info">${esc([b.text, b.sex ? "可入住：" + b.sex : "", b.note, b.end ? "退住日：" + b.end : ""].filter(Boolean).join("\n") || "目前沒有人")}</p>`;
+  d.innerHTML = `<div class="card" role="dialog" aria-modal="true">${head}<div class="rs">${acts.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join("")}</div><div class="ac"><button type="button" class="cn">關閉</button></div></div>`;
+  document.body.appendChild(d);
+  d.onclick = e => { if (e.target === d || e.target.classList.contains("cn")) d.remove(); };
+  d.querySelectorAll("[data-k]").forEach(x => x.onclick = () => bedsForm(d, b, head, x.dataset.k, x.textContent));
+}
+
+function bedsForm(d, b, head, type, label) {
+  const field = (t, html) => `<label class="bd-f"><span>${t}</span>${html}</label>`;
+  const select = (name, list, first) => `<select name="${name}">${first ? `<option value="">${first}</option>` : ""}${list.map(x => `<option>${x}</option>`).join("")}</select>`;
+  const sexFree = field("空出來的 " + esc(b.id) + " 之後收", select("sexFree", ["男", "女", "皆可"], "請選擇"));
+  let body = "";
+  if (type === "book") body = (b.status !== "empty" ? "<p>這張床現在有人住，只會寫在右側「預約排床個案」。</p>" : "")
+    + field("姓名（必填）", '<input name="name" maxlength="20" autocomplete="off">')
+    + (b.status === "empty" ? field("英文拼音（可不填）", '<input name="roman" maxlength="30" autocomplete="off">') : "")
+    + field("性別", select("sex", ["男", "女"], "不填"))
+    + field("服務類別", select("kind", ["自費", "喘息", "短照", "喘息轉自費"], "請選擇"))
+    + field("預入住日（未定就空著）", '<input name="start" type="date">')
+    + field("退住日（知道才填）", '<input name="end" type="date">');
+  else if (type === "move") {
+    const free = BEDS.data.beds.filter(x => x.status === "empty");
+    body = field("轉到哪張空床", `<select name="to"><option value="">請選擇</option>${free.map(x => `<option value="${esc(x.id)}">${esc(x.id + (x.sex ? "（" + x.sex + "）" : "") + (x.extra ? " 加床" : ""))}</option>`).join("")}</select>`) + (b.extra ? "" : sexFree);
+  } else if (type === "checkout" || type === "cancel") body = (b.extra ? "" : sexFree) + `<p>會清掉 ${esc(b.id)} 的名字，右側預約清單裡的「${esc(b.name)}」也一起拿掉。按錯可以在下方「最近的床位修改」復原。</p>`;
+  else if (type === "setEnd") body = field("退住日（清空＝取消）", `<input name="end" type="date" value="${esc(b.end || "")}">`);
+  else body = `<p>${esc(b.name)} 改成黑字（已入住）。</p>`;
+  const card = d.querySelector(".card");
+  card.innerHTML = `${head}<form>${body}<div class="bd-err" role="alert"></div><div class="ac"><button type="button" class="cn">取消</button><button type="submit" class="ok">確定${label}</button></div></form>`;
+  const form = card.querySelector("form"), err = card.querySelector(".bd-err"), ok = card.querySelector(".ok");
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const data = Object.assign(Object.fromEntries(new FormData(form)), { type: type, bed: b.id, expect: b.text });
+    const need = type === "book" ? (!data.name.trim() ? "請填姓名" : !data.kind ? "請選服務類別" : "")
+      : type === "move" && !data.to ? "請選要轉去的床" : ("sexFree" in data && !data.sexFree ? "請選空出來的床之後收男或女" : "");
+    if (need) { err.textContent = need; return; }
+    ok.disabled = true; err.textContent = "寫入中…";
+    try {
+      const r = await api("beds.op", data);
+      if (!r.ok) throw new Error(r.error);
+      d.remove(); toast("已寫入控床表");
+      if (r.warnings && r.warnings.length) window.alert(r.warnings.join("\n"));
+      bedsLoad();
+    } catch (x) { ok.disabled = false; err.textContent = "沒有成功：" + (x.message || x) + "（請先重新讀取確認有沒有寫進去）"; }
+  };
+}
+
+async function bedsUndo(row) {
+  const x = BEDS.data.log.find(l => l.row === row);
+  if (!window.confirm(`要復原「${x.action} ${x.bed}　${x.note}」嗎？`)) return;
+  try {
+    const r = await api("beds.undo", { row: row });
+    if (!r.ok) throw new Error(r.error);
+    toast("已復原"); bedsLoad();
+  } catch (e) { window.alert("沒有復原：" + (e.message || e)); }
 }
