@@ -36,7 +36,7 @@ function drawBeds() {
     <div class="schips">${[["all", "全部"], ["empty", "只看空床"], ["男", "男可入住"], ["女", "女可入住"]].map(([v, l]) => chip(BEDS.filter, v, l, "bedsFilter")).join("")}</div>
     <div class="bd-key">${Object.keys(BED_LABEL).map(k => `<span class="bd-bed st-${k}">${BED_LABEL[k]}</span>`).join("")}<span class="bd-bed st-empty extra">黃邊＝加床（沒有叫人鈴）</span><span>＊＝清單註記「不清楚個案」</span></div>
     <div class="panel bd-scroll">${bedsPlan(d)}</div>
-    ${d.bookings.length ? `<div class="panel"><h3>預約排床個案</h3><table class="kb-table">${d.bookings.map((x, i) => `<tr><th>${esc(x.name)}</th><td>${esc(x.info)}</td><td>${esc(x.date)}</td><td><button type="button" class="btn btn-o btn-sm" onclick="bedsEdit(${i})">修改</button>${bedsOn(x) ? "" : ` <button type="button" class="btn btn-o btn-sm" onclick="bedsUnlist(${i})">取消</button>`}</td></tr>`).join("")}</table></div>` : ""}
+    ${d.bookings.length ? `<div class="panel"><h3>預約排床個案</h3><table class="kb-table">${d.bookings.map((x, i) => `<tr><th>${esc(x.name)}</th><td>${esc(x.info)}</td><td>${esc(x.date)}</td><td><button type="button" class="btn btn-o btn-sm" onclick="bedsEdit(${i})">修改</button>${bedsOn(x) ? "" : ` <button type="button" class="btn btn-o btn-sm" onclick="bedsUnlist(${i})">取消</button>`}${bedsCanPay(x) ? ` <button type="button" class="btn btn-w btn-sm" onclick="bedsPaid(${i})">已轉自費</button>` : ""}</td></tr>`).join("")}</table></div>` : ""}
     ${(d.log || []).length ? `<div class="panel"><h3>最近的床位修改</h3><table class="kb-table">${d.log.map(x => `<tr><th>${esc(x.time.slice(5, 16))}</th><td>${esc(x.by)}</td><td>${esc(x.action + " " + x.bed + "　" + x.note)}</td><td>${x.undone ? "已復原" : `<button type="button" class="btn btn-o btn-sm" onclick="bedsUndo(${Number(x.row)})">復原</button>`}</td></tr>`).join("")}</table></div>` : ""}`;
 }
 
@@ -89,6 +89,7 @@ const bedsMd = s => Number(s.slice(5, 7)) + "/" + Number(s.slice(8, 10));
 /* 右側清單的一筆：名字、有沒有寫在床位格上、填回表單用的值 */
 const bedsWho = x => String(x.name || "").split(/[-－(（\n]/)[0].trim();
 const bedsOn = x => BEDS.data.beds.some(b => b.name === bedsWho(x));
+const bedsCanPay = x => /→.*自費/.test(x.info) && BEDS.data.beds.some(b => b.name === bedsWho(x) && b.status === "in");
 function bedsFill(x) {
   const info = String(x.info || ""), two = /→.*自費/.test(info), short = /喘息/.test(info) ? "喘息" : /短照/.test(info) ? "短照" : "";
   const iso = s => (s.match(/\d{3}\/\d{1,2}\/\d{1,2}/g) || []).map(t => { const [y, m, d] = t.split("/"); return `${+y + 1911}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; });
@@ -114,6 +115,16 @@ function bedsEdit(i) {
   document.body.appendChild(d);
   d.onclick = e => { if (e.target === d || e.target.classList.contains("cn")) d.remove(); };
   bedsForm(d, { id: "", status: "none", name: name }, `<h3>修改預約・${esc(name)}</h3>`, "edit", "修改");
+}
+
+async function bedsPaid(i) {
+  const name = bedsWho(BEDS.data.bookings[i]);
+  if (!window.confirm(`「${name}」已經轉成自費了嗎？會從右側預約清單拿掉，床位格不動。（可以在下方復原）`)) return;
+  try {
+    const r = await api("beds.op", { type: "paid", bed: "", name: name });
+    if (!r.ok) throw new Error(r.error);
+    toast("已寫入控床表"); bedsLoad();
+  } catch (e) { window.alert("沒有成功：" + (e.message || e)); }
 }
 
 async function bedsUnlist(i) {
