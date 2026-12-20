@@ -119,7 +119,7 @@ function bedsEdit(i) {
 
 async function bedsPaid(i) {
   const name = bedsWho(BEDS.data.bookings[i]);
-  if (!window.confirm(`「${name}」已經轉成自費了嗎？會從右側預約清單拿掉，床位格不動。（可以在下方復原）`)) return;
+  if (!window.confirm(`「${name}」已經轉成自費了嗎？會從右側預約清單拿掉，床位格名字底下的小字備註也一起清掉。（可以在下方復原）`)) return;
   try {
     const r = await api("beds.op", { type: "paid", bed: "", name: name });
     if (!r.ok) throw new Error(r.error);
@@ -176,7 +176,7 @@ function bedsForm(d, b, head, type, label) {
   } else if (type === "checkout" || type === "cancel") body = (b.extra ? "" : sexFree) + `<p>會清掉 ${esc(b.id)} 的名字，右側預約清單裡的「${esc(b.name)}」也一起拿掉。按錯可以在下方「最近的床位修改」復原。</p>`;
   else if (type === "sex") body = field("這張空床收", select("sexFree", ["男", "女", "皆可"], "請選擇"));
   else if (type === "setEnd") body = field("退住日（清空＝取消）", `<input name="end" type="date" value="${esc(b.end || "")}">`);
-  else body = `<p>${esc(b.name)} 改成黑字（已入住）。</p>`;
+  else body = `<p>${esc(b.name)} 改成黑字（已入住）。喘息／短照轉自費的小字備註會保留到按「已轉自費」。</p>`;
   // 修改預約：把清單上的資料帶進表單
   const row = type === "edit" ? BEDS.data.bookings.find(x => bedsWho(x) === b.name) : null;
   if (type === "edit" && !row) body = "<p>右側預約清單沒有這位，日期和服務類別請重新填。</p>" + body;
