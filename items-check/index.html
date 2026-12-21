@@ -43,6 +43,12 @@
   .btn.ghost:hover{background:var(--gl)}
   .ok{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:10px;
     background:var(--gl2);border:1px solid rgba(182,91,22,.45);color:var(--green);font-size:12.5px}
+  .chg{margin-top:6px;font-size:14px;line-height:1.6}
+  .chg b{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;font-size:12px;color:#fff;background:var(--green2)}
+  .chg.del b{background:#9a8f80}
+  .chg.del span{color:var(--sub3);text-decoration:line-through}
+  .chg.new span{font-weight:700;color:var(--ink)}
+  .allbtn{margin-top:6px;padding:0;border:0;background:none;color:var(--sub2);font-size:12.5px;text-decoration:underline;cursor:pointer}
   .actions{margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .hint{color:var(--warn);font-size:12.5px}
   .empty{padding:20px 14px;border:1px dashed var(--line2);border-radius:12px;text-align:center;
@@ -195,6 +201,8 @@
       regDate:'登記', expiry:'效期', close:'關閉',
       roleNurse:'護理', roleNurseAdmin:'護理行政', roleCare:'照服', roleAdmin:'行政',
       confirmOk:'已確認：', confirmErr:'確認失敗：',
+      newItems:'新增', removedItems:'減少', allItems:'全部物品', confirmNew:'確認新增的物品無誤', confirmChange:'確認異動無誤', lastConfirm:'上次確認',
+      newItems:'新增', removedItems:'減少', allItems:'全部物品', confirmNew:'確認新增的物品無誤', confirmChange:'確認異動無誤', lastConfirm:'上次確認',
       searchPh:'搜尋住民或品項：姓名、拼音、床號、用品、消耗品', clear:'清除', noMatch:'找不到符合的資料'
     },
     id: {
@@ -211,6 +219,7 @@
       regDate:'Terdaftar', expiry:'Kedaluwarsa', close:'Tutup',
       roleNurse:'Perawat', roleNurseAdmin:'Administrasi Keperawatan', roleCare:'Pengasuh', roleAdmin:'Admin',
       confirmOk:'Terkonfirmasi: ', confirmErr:'Gagal konfirmasi: ',
+      newItems:'Baru', removedItems:'Berkurang', allItems:'Semua barang', confirmNew:'Konfirmasi barang baru benar', confirmChange:'Konfirmasi perubahan benar', lastConfirm:'Konfirmasi terakhir',
       searchPh:'Cari penghuni atau barang: nama, romanisasi, nomor tempat tidur, barang', clear:'Hapus', noMatch:'Tidak ada data yang cocok'
     },
     vi: {
@@ -227,6 +236,7 @@
       regDate:'Đăng ký', expiry:'HSD', close:'Đóng',
       roleNurse:'Điều dưỡng', roleNurseAdmin:'Hành chính điều dưỡng', roleCare:'Hộ lý', roleAdmin:'Hành chính',
       confirmOk:'Đã xác nhận: ', confirmErr:'Xác nhận thất bại: ',
+      newItems:'Mới', removedItems:'Giảm', allItems:'Tất cả đồ dùng', confirmNew:'Xác nhận đồ mới đúng', confirmChange:'Xác nhận thay đổi đúng', lastConfirm:'Xác nhận lần trước',
       searchPh:'Tìm cư dân hoặc vật dụng: tên, phiên âm, số giường, vật dụng', clear:'Xóa', noMatch:'Không tìm thấy dữ liệu phù hợp'
     }
   };
@@ -236,7 +246,7 @@
     lang: (function(){ var l = localStorage.getItem('portal_lang'); return I18N[l] ? l : 'zh'; })(),
     residents:null, errR:false, loadingR:true, queryR:'',
     consum:null, errC:false, loadingC:true,
-    photoOpen:{}, photoState:{}, photoCache:{}, confirmingName:null
+    photoOpen:{}, allOpen:{}, photoState:{}, photoCache:{}, confirmingName:null
   };
   function t(k){ return (I18N[state.lang] && I18N[state.lang][k]) || I18N.zh[k] || k; }
   function name(){ return (localStorage.getItem('handover_name') || '').trim(); }
@@ -307,6 +317,30 @@
     return order.map(function(nm){ return map[nm]>1 ? nm+' ×'+map[nm] : nm; }).join('、');
   }
 
+  // 跟「上次確認時的品項」比對：回傳 {added:[…], removed:[…]}；沒確認過＝null，沒有快照＝視為沒變動
+  function diffItems(r){
+    if(!r.confirmedBy) return null;
+    var conf = r.confirmedItems;
+    if(!Array.isArray(conf)) return {added:[], removed:[]};
+    var old = {}; conf.forEach(function(p){ old[p[0]] = (old[p[0]]||0) + (Number(p[1])||0); });
+    var cur = {}, order = [];
+    (r.items||[]).forEach(function(it){
+      var nm = String(it.name||'').replace(/#\d+$/,'');
+      if(!(nm in cur)){ cur[nm]=0; order.push(nm); }
+      cur[nm] += Math.max(1, Number(it.qty)||1);
+    });
+    var added=[], removed=[];
+    order.forEach(function(nm){
+      var d = cur[nm] - (old[nm]||0);
+      if(d>0) added.push(nm + (d>1 ? ' ×'+d : ''));
+    });
+    Object.keys(old).forEach(function(nm){
+      var d = old[nm] - (cur[nm]||0);
+      if(d>0) removed.push(nm + (d>1 ? ' ×'+d : ''));
+    });
+    return {added:added, removed:removed};
+  }
+
   function toast(msg){
     var el = document.getElementById('toast');
     el.textContent = msg; el.classList.add('on');
@@ -342,7 +376,7 @@
       .then(function(o){
         state.confirmingName = null;
         var r = (state.residents||[]).filter(function(x){ return x.name===resName; })[0];
-        if(r){ r.confirmedBy=o.confirmedBy; r.confirmedRole=o.confirmedRole; r.confirmedAt=o.confirmedAt; }
+        if(r){ r.confirmedBy=o.confirmedBy; r.confirmedRole=o.confirmedRole; r.confirmedAt=o.confirmedAt; r.confirmedItems=o.confirmedItems||null; }
         toast(t('confirmOk')+resName);
         renderConfirm();
       }).catch(function(e){
@@ -437,15 +471,28 @@
       return [r.name, r.en, r.bed, itemSummary(r.items)].join(' ').toLowerCase().indexOf(q) >= 0;
     }); }
     if(!list.length){ box.innerHTML='<div class="empty">'+esc(t('noMatch'))+'</div>'; return; }
+    // 有待確認的（沒確認過、或確認後有變動）排前面
+    function pend(r){ var d=diffItems(r); return !r.confirmedBy || (d && (d.added.length||d.removed.length)) ? 0 : 1; }
+    list = list.map(function(r,i){ return [r,i]; }).sort(function(a,b){ return pend(a[0])-pend(b[0]) || a[1]-b[1]; }).map(function(p){ return p[0]; });
     list.forEach(function(r){
       var c=document.createElement('div'); c.className='card';
       var head='<div class="row"><span class="bed">'+esc(r.bed||'')+'</span>'+
         '<span class="nm">'+esc(r.name||'')+(r.en?' <span class="en">'+esc(r.en)+'</span>':'')+'</span></div>';
       var sum=itemSummary(r.items);
       var itemsHtml='<div class="items">'+esc(t('items'))+(sum?esc(sum):esc(t('none')))+'</div>';
+      var df=diffItems(r), changed=!!(df && (df.added.length||df.removed.length));
+      if(changed){
+        // 已確認過、之後有變動：只標出新增／減少的，全部物品收在下面
+        itemsHtml=(df.added.length?'<div class="chg new"><b>'+esc(t('newItems'))+'</b><span>'+esc(df.added.join('、'))+'</span></div>':'')+
+          (df.removed.length?'<div class="chg del"><b>'+esc(t('removedItems'))+'</b><span>'+esc(df.removed.join('、'))+'</span></div>':'')+
+          '<div class="meta">'+esc(t('lastConfirm'))+'：'+esc(r.confirmedBy)+'　'+esc(r.confirmedAt)+'</div>'+
+          '<button class="allbtn" type="button">'+esc(t('allItems'))+(state.allOpen[r.name]?' ▴':' ▾')+'</button>'+
+          (state.allOpen[r.name]?'<div class="items">'+(sum?esc(sum):esc(t('none')))+'</div>':'');
+      }
       c.innerHTML=head+itemsHtml;
+      var ab=c.querySelector('.allbtn'); if(ab) ab.onclick=function(){ state.allOpen[r.name]=!state.allOpen[r.name]; renderConfirm(); };
       var act=document.createElement('div'); act.className='actions';
-      if(r.confirmedBy){
+      if(r.confirmedBy && !changed){
         var ok=document.createElement('span'); ok.className='ok';
         ok.textContent='✓ '+t('confirmed')+'：'+r.confirmedBy+(r.confirmedRole?'（'+r.confirmedRole+'）':'')+
           '　'+t('at')+' '+r.confirmedAt;
@@ -453,7 +500,7 @@
       } else {
         var b=document.createElement('button'); b.className='btn';
         var busy = state.confirmingName===r.name;
-        b.textContent = busy ? t('confirming') : t('confirm');
+        b.textContent = busy ? t('confirming') : changed ? (df.added.length ? t('confirmNew') : t('confirmChange')) : t('confirm');
         b.disabled = busy || !name();
         b.onclick=function(){ doConfirm(r.name); };
         act.appendChild(b);
