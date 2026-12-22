@@ -512,6 +512,7 @@
     .v-user{padding:3px}
   }
 </style>
+<link rel="stylesheet" href="progress.css?v=1">
 <link rel="stylesheet" href="../assets/common/motion.css?v=2"><script defer src="../assets/common/motion.js?v=2"></script>
 </head>
 <body>
@@ -561,6 +562,8 @@
     </div>
     <div class="navlist">
       <button id="tabDash" class="on" onclick="showTab('dash')"><i class="h-ico" style="--ico:url(../assets/handover/tab-dashboard.webp)"></i>儀表板</button>
+      <button id="tabProg" class="hidden" onclick="showTab('prog')"><i class="h-ico" style="--ico:url(../assets/handover/progress/icon-doing.webp)"></i>進度追蹤</button>
+      <button id="tabMine" class="hidden" onclick="showTab('mine')"><i class="h-ico" style="--ico:url(../assets/handover/progress/icon-todo.webp)"></i>我的事項<span class="n" id="navMineN"></span></button>
       <button id="tabList" onclick="showTab('list')"><i class="h-ico" style="--ico:url(../assets/handover/tab-list.webp)"></i>交班清單<span class="n" id="navListN"></span></button>
       <button id="tabCustody" onclick="showTab('custody')"><i class="h-ico" style="--ico:url(../assets/handover/tab-custody.webp)"></i>保管物<span class="n" id="navCusN"></span></button>
       <button id="tabRules" onclick="showTab('rules')"><i class="h-ico" style="--ico:url(../assets/handover/tab-rules.webp)"></i>長期規則</button>
@@ -584,6 +587,7 @@
         <div class="h-txt"><h1 class="page" id="dashHead">儀表板</h1><div class="h-sub">今天要做的事、接下來幾天的安排，一眼看清楚。</div></div>
         <button class="ghost" id="dashRefresh" onclick="refreshDash()"><i class="h-ico" style="--ico:url(../assets/common/icon-refresh.webp)"></i>重新整理</button>
       </div>
+      <div class="panel hidden" id="dailyBox"></div>
       <div class="dash">
         <div class="panel today" id="todayPanel">
           <h3 id="todayHead">今日待辦</h3>
@@ -604,6 +608,25 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- ================= 進度追蹤（主管） ================= -->
+    <div id="viewProg" class="hidden">
+      <div class="h-banner"><img class="h-leaf" src="../kiosk/img/n-c-tl.webp" alt=""><img class="h-art" src="../assets/handover/progress/banner.webp" alt="">
+        <div class="h-txt"><h1 class="page">進度追蹤 <span class="note" id="pgDate"></span></h1><div class="h-sub">大家手上的事做到哪、卡在哪，一眼看清楚。（只有主管看得到）</div></div>
+        <div class="pg-seg" role="group" aria-label="檢視方式"><button data-v="cards">人員卡片</button><button data-v="time">時程圖</button><button data-v="board">階段看板</button></div>
+      </div>
+      <div class="pg-msg" id="pgMsg"></div>
+      <div class="pg-kpis" id="pgKpis"></div>
+      <div class="pg-urgent" id="pgUrgent" aria-label="先處理這些"></div>
+      <div id="pgBody"></div>
+      <aside class="pg-drawer hidden" id="pgDrawer" aria-label="事項明細"></aside>
+    </div>
+
+    <!-- ================= 我的事項（同仁回報） ================= -->
+    <div id="viewMine" class="hidden">
+      <div class="h-banner"><img class="h-leaf" src="../kiosk/img/n-c-tl.webp" alt=""><img class="h-art" src="../assets/handover/progress/banner.webp" alt=""><div class="h-txt"><h1 class="page">我的事項</h1><div class="h-sub">點一件事，回報目前做到哪。</div></div></div>
+      <div class="pg-minewrap"><div class="pg-msg" id="pgMineMsg"></div><div id="pgMineList"></div></div>
     </div>
 
     <!-- ================= 交班清單 ================= -->
@@ -826,7 +849,9 @@
     'getTemplates', 'saveTemplate', 'toggleTemplate', 'deleteTemplate',
     'getCustody', 'addCustody', 'updateCustody', 'returnCustody', 'voidCustody',
     'getRules', 'addRule', 'updateRule', 'toggleRule', 'deleteRule',
-    'getWorkOrders', 'addWorkOrder', 'updateWorkOrder', 'transitionWork'];
+    'getWorkOrders', 'addWorkOrder', 'updateWorkOrder', 'transitionWork',
+    'getProgress', 'getMyProgress', 'reportProgress', 'nudgeProgress',
+    'getDaily', 'saveDaily', 'saveDailyItem'];
 
   function makeRunner() {
     var onOk = function () {};
@@ -917,7 +942,9 @@ var API_METHODS = ['getItems', 'getResidents', 'addItem', 'addItemWithSubs',
   'toggleTemplate', 'deleteTemplate',
   'getCustody', 'addCustody', 'updateCustody', 'returnCustody', 'voidCustody',
   'getRules', 'addRule', 'updateRule', 'toggleRule', 'deleteRule',
-  'getWorkOrders', 'addWorkOrder', 'updateWorkOrder', 'transitionWork'];
+  'getWorkOrders', 'addWorkOrder', 'updateWorkOrder', 'transitionWork',
+    'getProgress', 'getMyProgress', 'reportProgress', 'nudgeProgress',
+    'getDaily', 'saveDaily', 'saveDailyItem'];
 
 function api() {
   var base = google.script.run;
@@ -1082,7 +1109,7 @@ function handleAuthError(e) {
   return true;
 }
 
-var TABS = { dash: 'Dash', list: 'List',
+var TABS = { dash: 'Dash', prog: 'Prog', mine: 'Mine', list: 'List',
   custody: 'Custody', rules: 'Rules', equip: 'Equip' };
 var TPL_OPEN = false;
 
@@ -1095,6 +1122,8 @@ function showTab(t) {
   if (t === 'custody' && !CUSTODY.length) loadCustody();
   if (t === 'rules' && !RULES.length) loadRules();
   if (t === 'equip' && !WORK.length) loadWork();
+  if (window.progShow) progShow(t);
+  if (t === 'dash' && window.dailyLoad) dailyLoad();
   window.scrollTo(0, 0);
 }
 
@@ -1117,7 +1146,7 @@ function init() {
     initCustodyForm();
     initRuleForm();
     initEqForm();
-    if (resolveIdentity()) { load(); loadResidents(); }
+    if (resolveIdentity()) { load(); loadResidents(); if (window.progInit) progInit(); if (window.dailyLoad) dailyLoad(); }
   }).getCurrentUser();
 }
 
@@ -2797,6 +2826,8 @@ document.getElementById('eqOnlyOpen').onchange = renderWork;
 renumberSubRows();
 init();
 </script>
+<script src="progress.js?v=1"></script>
+<script src="daily.js?v=1"></script>
 <script src="../assets/common/holiday.js?v=1"></script>
 </body>
 </html>
