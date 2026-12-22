@@ -436,7 +436,40 @@ tr.row:hover{background:#F3F6EC}
 .kb-link{border:none;background:none;color:var(--g);text-decoration:underline;cursor:pointer;text-align:left;font-weight:700}
 .kb-act{display:flex;gap:8px;margin-top:10px}#v-kb textarea{width:100%;line-height:1.5}
 @media(max-width:800px){.kb-grid,.kb-two{grid-template-columns:1fr}}
+  .docbar{margin-top:8px;border:1px solid #cfe0d3;border-radius:14px;background:#fff}.docbar.soon{border:2px solid #A63124;background:#fdf1ef}
+  #docBtn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+  #docBtn b{white-space:nowrap}#docBtn i{white-space:nowrap;margin-left:auto;font-style:normal;font-size:13px;color:#14563F;font-weight:700}
+  .docsum{flex:1;min-width:0;font-size:13px;color:#6F8276}.docsum.ok{color:#14563F}.docsum.soon{color:#A63124;font-weight:700}
+  #docTop{flex:1;min-height:0;overflow:auto;padding:10px 18px}#docTop .doct{display:block;margin-top:3px;font-size:12px;color:#14563F}
+  #docPrint{display:none}
+  @media print{
+    body.doc-print{overflow:visible;background:#fff}body.doc-print>*:not(#docPrint),body.doc-print::before,body.doc-print::after{display:none!important}
+    body.doc-print #docPrint{display:block;color:#1f2d26;font-size:11.5pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #docPrint header{display:flex;align-items:center;justify-content:space-between;gap:12pt;padding-bottom:8pt;border-bottom:3pt solid #14563F}
+    #docPrint header img{height:42pt}#docPrint h1{font-size:18pt;letter-spacing:2pt;color:#14563F;margin:0}
+    #docPrint dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6pt;margin:10pt 0}
+    #docPrint dl div{border:1px solid #cfe0d3;border-radius:6pt;padding:4pt 8pt;background:#f5f9f6}
+    #docPrint dt{font-size:9pt;color:#5d7266}#docPrint dd{margin:0;font-size:12.5pt;font-weight:700;min-height:19pt}
+    #docPrint .sum{display:flex;align-items:center;gap:10pt;margin:8pt 0;font-weight:700}
+    #docPrint .bar{flex:1;height:8pt;border-radius:8pt;background:#e6ece8;overflow:hidden}#docPrint .bar i{display:block;height:100%;background:#14563F}
+    #docPrint table{display:table;width:100%;border-collapse:collapse}   /* 紙張寬度算窄畫面，會套到手機版「表格隱藏」，這裡要蓋回來 */
+    #docPrint th{background:#14563F;color:#fff;font-size:10.5pt;padding:5pt 8pt;text-align:left}
+    #docPrint td{padding:7pt 8pt;border-bottom:1px solid #cfdcd3}#docPrint tbody tr:nth-child(even){background:#f7faf8}
+    #docPrint tr.ok{background:#e3f1e8!important}#docPrint tr.ok .st{color:#14563F;font-weight:700}
+    #docPrint tr.no{background:#fdf1ef!important}#docPrint tr.no .st{color:#A63124;font-weight:700}
+    #docPrint .mk{display:inline-block;width:13pt;height:13pt;border:1.5pt solid #9aa89f;border-radius:3pt;text-align:center;line-height:12pt;font-size:11pt;color:#fff}
+    #docPrint tr.ok .mk{background:#14563F;border-color:#14563F}
+    #docPrint .note{margin-top:10pt;border:1px solid #cfe0d3;border-left:4pt solid #14563F;border-radius:6pt;padding:7pt 10pt;min-height:48pt}
+    #docPrint .note b{color:#14563F}#docPrint .note div{white-space:pre-wrap}
+    #docPrint .foot{margin-top:12pt;display:flex;justify-content:space-between;align-items:flex-end;font-size:9.5pt;color:#5d7266}
+    #docPrint .done{border:1.5pt solid #A63124;border-radius:6pt;padding:5pt 12pt;text-align:right;color:#A63124;min-width:170pt}
+    #docPrint .done.all{border-color:#14563F;color:#14563F}#docPrint .done small{display:block;font-size:9pt}#docPrint .done b{font-size:13pt}
+  }
+  .docwarn{margin:4px 0;color:#A63124;font-weight:700;font-size:14px}
+  .docp .dli{flex-wrap:wrap}.docp .dr2{flex:1 1 100%;justify-content:flex-start;text-align:left}
+  .tag.docbad{background:#A63124;color:#fff;font-weight:700}
 </style>
+<script src="docs-check.js?v=1"></script>
 <script src="fees.js?v=3"></script><script src="fee-ui.js?v=6"></script><script src="kb.js?v=4"></script><script src="beds.js?v=19"></script>
 <script src="bed-msg.js?v=1"></script>
 <link rel="stylesheet" href="../assets/common/motion.css?v=2"><script defer src="../assets/common/motion.js?v=2"></script>
@@ -481,6 +514,9 @@ tr.row:hover{background:#F3F6EC}
   <div class="dh">
     <div class="r1"><h2 id="dTitle"></h2><button class="btn btn-o btn-sm" id="sayBtn" onclick="toggleSay()" title="一次展開或收合所有區段的問法提示">💬 話稿：全部展開</button><button class="btn btn-o btn-sm" onclick="openNotice()" title="依這筆資料產生給護理師的入住通知"><i class="v-ico" style="--ico:url(../assets/tour/icon-notice.webp)"></i>入住通知</button><button class="x" onclick="closeDr()" aria-label="關閉">✕</button></div>
     <div class="stbar" id="stbar"></div>
+    <div class="docbar" id="docBar">
+      <button type="button" id="docBtn" onclick="openDocs()" aria-haspopup="dialog"><b>📄 文件收取檢查表</b><span id="docSum"></span><i>開啟 ›</i></button>
+    </div>
     <div class="givebox" id="giveBox"></div>
     <div class="givebox wait" id="waitBox"></div>
     <div class="reqhint" id="reqHint" onclick="focusMissing(missingFor(Math.max(0,curStage())))"></div>
@@ -488,6 +524,14 @@ tr.row:hover{background:#F3F6EC}
   <div class="db" id="dBody"></div>
   <div class="df"><span class="st" id="dSt"></span><button class="btn btn-o" id="delRowBtn" style="display:none;color:#b3261e;border-color:#e6b8b3" onclick="delRow()">刪除這筆</button><button class="btn btn-o" onclick="closeDr()">關閉</button><button class="btn btn-g" id="saveBtn" onclick="save()">儲存</button></div>
 </aside>
+<div id="dm" class="nm" role="dialog" aria-modal="true" aria-labelledby="dmTitle" onclick="if(event.target===this)closeDocs()">
+  <div class="nm-box">
+    <div class="nm-h"><h3 id="dmTitle">文件收取檢查表</h3><button class="x" onclick="closeDocs()" aria-label="關閉">✕</button></div>
+    <div id="docTop"></div>
+    <div class="nm-f"><span>填好按「完成」，再按個案下方的「儲存」</span><button class="btn btn-o" onclick="printDocs()">🖨 列印檢查表</button><button class="btn btn-g" onclick="closeDocs()">完成</button></div>
+  </div>
+</div>
+<div id="docPrint"></div>
 <div id="nm" class="nm" onclick="if(event.target===this)closeNotice()">
   <div class="nm-box">
     <div class="nm-h"><h3><i class="v-ico" style="--ico:url(../assets/tour/icon-notice.webp)"></i><span id="nmTitle">新住民入住通知</span></h3><button class="x" onclick="closeNotice()" aria-label="關閉">✕</button></div>
@@ -557,7 +601,7 @@ function noteParse(n){
 const SERVICE_TYPES=["喘息服務(GA05機構住宿式喘息服務)","短照服務(SC05機構住宿式短照服務)","自費入住"];
 const OPEN_ST=["初步參訪","控床聯絡","等待床位中","護理聯絡","家屬討論中","已安排床位"];
 // key,中文標籤（修改歷程使用）
-const LABEL={status:"狀態",channel:"詢問方式",wantDate:"希望參訪日",wantSlot:"希望時段",visitDate:"實際參訪日",visitorName:"參訪人姓名",relation:"與長者關係",mobile:"手機",phone:"住家電話",email:"Email",address:"地址",elderName:"長者姓名",gender:"性別",age:"年齡",hospital:"看診醫院",conditions:"身體狀況",condNote:"其他狀況",roomType:"可接受房型",estimate:"系統試算",total:"計價費用合計",bedNo:"預入住床號",reason:"入住原因與病史",identity:"入住身份",mobility:"移動能力",feeding:"進食方式",oxygen:"氧氣",dnr:"DNR",communication:"溝通",medication:"用藥",safety:"安全看視",expectedStay:"預計入住時間",transport:"入住交通",pickupAddr:"接送地址",pickupMode:"接送方式",infoSource:"資料來源",infoSourceNote:"來源備註",handler:"承辦人",history:"疾病史",diet:"餐食",excretion:"排泄",choking:"嗆咳風險",woundNote:"傷口說明",nurse:"主責護理",routine:"日常起居",chkExam:"體檢報告(控床)",chkContract:"入住合約(行政)",chkFee:"入住費用說明(行政)",serviceType:"預備服務類型",serviceCode:"服務代碼／說明",stayStart:"預入住開始日",stayEnd:"預入住結束日",inTime:"入住時間",inNote:"入住說明",outTransport:"退住交通",outAddr:"退住接送地址",outMode:"退住接送方式",outTime:"退住時間",outNote:"退住說明",obsLevel:"參訪觀察評級",obsTags:"參訪觀察標籤",obsNote:"參訪觀察備註",rsnCare:"入住原因：照護需求",rsnHosp:"入住原因：前次住院與治療過程",rsnExpect:"入住原因：家屬期望",rsnOther:"入住原因：其他注意事項",hxChronic:"疾病史：慢性病",hxDiag:"疾病史：主要診斷",hxSurg:"疾病史：手術與住院史",hxAllergy:"疾病史：過敏史",hxCog:"疾病史：失智／精神／情緒",hxInfect:"疾病史：感染或隔離",curPlace:"目前所在",curPlaceNote:"目前所在名稱",dietType:"餐食：葷素",dietStaple:"餐食：主食",dietVeg:"餐食：菜的處理",dietSize:"餐食：碗的大小",fallRisk:"跌倒風險",assess1966:"1966長照評估",cmsLevel:"CMS等級",giveUpStage:"放棄階段",giveUpReason:"放棄原因",waitRoom:"等待房型",waitSince:"開始等待日",thankCall:"感謝電話",thankDate:"感謝電話日期",thankNote:"感謝電話備註",difficulty:"處理不了的困難點"};
+const LABEL={chkRecord:"病歷摘要",chkId:"雙方雙證件",chkSeal:"雙方印章",chkDisab:"身障／重大傷病卡",chkBank:"退款存摺影本",chkHandover:"合約交接事項",handoverNote:"合約交接備註（約束、DNR）",status:"狀態",channel:"詢問方式",wantDate:"希望參訪日",wantSlot:"希望時段",visitDate:"實際參訪日",visitorName:"參訪人姓名",relation:"與長者關係",mobile:"手機",phone:"住家電話",email:"Email",address:"地址",elderName:"長者姓名",gender:"性別",age:"年齡",hospital:"看診醫院",conditions:"身體狀況",condNote:"其他狀況",roomType:"可接受房型",estimate:"系統試算",total:"計價費用合計",bedNo:"預入住床號",reason:"入住原因與病史",identity:"入住身份",mobility:"移動能力",feeding:"進食方式",oxygen:"氧氣",dnr:"DNR",communication:"溝通",medication:"用藥",safety:"安全看視",expectedStay:"預計入住時間",transport:"入住交通",pickupAddr:"接送地址",pickupMode:"接送方式",infoSource:"資料來源",infoSourceNote:"來源備註",handler:"承辦人",history:"疾病史",diet:"餐食",excretion:"排泄",choking:"嗆咳風險",woundNote:"傷口說明",nurse:"主責護理",routine:"日常起居",chkExam:"體檢報告(控床)",chkContract:"入住合約(行政)",chkFee:"入住費用說明(行政)",serviceType:"預備服務類型",serviceCode:"服務代碼／說明",stayStart:"預入住開始日",stayEnd:"預入住結束日",inTime:"入住時間",inNote:"入住說明",outTransport:"退住交通",outAddr:"退住接送地址",outMode:"退住接送方式",outTime:"退住時間",outNote:"退住說明",obsLevel:"參訪觀察評級",obsTags:"參訪觀察標籤",obsNote:"參訪觀察備註",rsnCare:"入住原因：照護需求",rsnHosp:"入住原因：前次住院與治療過程",rsnExpect:"入住原因：家屬期望",rsnOther:"入住原因：其他注意事項",hxChronic:"疾病史：慢性病",hxDiag:"疾病史：主要診斷",hxSurg:"疾病史：手術與住院史",hxAllergy:"疾病史：過敏史",hxCog:"疾病史：失智／精神／情緒",hxInfect:"疾病史：感染或隔離",curPlace:"目前所在",curPlaceNote:"目前所在名稱",dietType:"餐食：葷素",dietStaple:"餐食：主食",dietVeg:"餐食：菜的處理",dietSize:"餐食：碗的大小",fallRisk:"跌倒風險",assess1966:"1966長照評估",cmsLevel:"CMS等級",giveUpStage:"放棄階段",giveUpReason:"放棄原因",waitRoom:"等待房型",waitSince:"開始等待日",thankCall:"感謝電話",thankDate:"感謝電話日期",thankNote:"感謝電話備註",difficulty:"處理不了的困難點"};
 let PRICE={rooms:[{name:"單人房",price:40000},{name:"2 人房",price:38000},{name:"3 人房",price:35000},{name:"4 人房",price:32000},{name:"5 人房",price:29000}],
   addons:[{key:"尿布（機構提供）",price:3000},{key:"尿布（自備）",price:1000},{key:"鼻胃管",price:2000},{key:"導尿管",price:2000},{key:"氣切",price:2400},{key:"人工造廔口",price:3000},{key:"氧氣（機構提供）",price:0},{key:"氧氣（自備）",price:0},{key:"氣墊床（機構提供）",price:0},{key:"氣墊床（自備）",price:0},{key:"傷口",price:0},{key:"其他",price:0}],
   daily:1850,note:"自費入住未滿 30 日退住者，房型費以每日 $1,850 計。"};
@@ -606,11 +650,12 @@ async function apiOnce(action,data){
     if(action==="save"){
       const f=data.fields,by=data.by;let row;
       if(!f.id){const d=new Date(),p=n=>String(n).padStart(2,"0");let k=db.rows.length+1,id;do{id="T"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(k++)}while(db.rows.some(r=>r.id===id));
-        row=Object.assign({},f,{id,createdAt:now,updatedAt:now,updatedBy:by});db.rows.push(row);db.hist.push({time:now,pid:id,by,field:"（新增）",oldV:"",newV:"建立預約"});}
+        row=Object.assign({},f,{id,createdAt:now,updatedAt:now,updatedBy:by});row.docLog=DOCS.stamp({},row,"",now,by);db.rows.push(row);db.hist.push({time:now,pid:id,by,field:"（新增）",oldV:"",newV:"建立預約"});}
       else{row=db.rows.find(r=>r.id===f.id);if(!row)return{ok:false,error:"找不到這筆資料"};
         if(data.baseUpdatedAt&&row.updatedAt!==data.baseUpdatedAt)return{ok:false,conflict:true,error:"這筆資料剛剛被其他人修改過，請重新載入"};
+        const before=Object.assign({},row);
         Object.keys(LABEL).forEach(k=>{const o=String(row[k]==null?"":row[k]),n=String(f[k]==null?"":f[k]);if(k in f&&o!==n){db.hist.push({time:now,pid:row.id,by,field:LABEL[k],oldV:o,newV:n});row[k]=f[k]}});
-        row.updatedAt=now;row.updatedBy=by;}
+        row.docLog=DOCS.stamp(before,row,row.docLog,now,by);row.updatedAt=now;row.updatedBy=by;}
       mSave(db);return{ok:true,row};
     }
     if(action==="note"){db.notes.push({time:now,pid:data.pid,by:data.by,type:data.type,content:data.content,followDate:data.followDate||""});
@@ -688,7 +733,7 @@ const dlist=(arr,fn,empty,more)=>arr.length?`<ul class="dl">${arr.slice(0,more||
 const dpanel=(title,sub,body,cnt)=>`<div class="panel dp"><h3${sub?` title="${String(sub).replace(/"/g,"&quot;")}"`:""}>${title}${cnt!=null?`<em class="dcnt">${cnt}</em>`:""}</h3>${body}</div>`;
 function dashLayout(P){
   const two=(a,b)=>(a||b)?`<div class="dg two">${a}${b}</div>`:"";
-  return `<div class="lay1"><div class="lcol">${P.A}${P.B}${P.C}</div><div class="lcol">${P.fun}${P.W}${P.D}${two(P.E,P.F)}</div></div>`;
+  return `${P.doc}<div class="lay1"><div class="lcol">${P.A}${P.B}${P.C}</div><div class="lcol">${P.fun}${P.W}${P.D}${two(P.E,P.F)}</div></div>`;
 }
 function goStatus(s){setStatusF(s);tab("list")}
 function dashRoom(i){DASH_ROOM=PRICE.rooms[i]?PRICE.rooms[i].name:"";DASH_PICK=true;drawDash()}
@@ -731,7 +776,7 @@ function drawDash(){
   }
   const go=DASH_ANIM&&!matchMedia("(prefers-reduced-motion:reduce)").matches;DASH_ANIM=false;
   box.classList.toggle("dash-anim",go);
-  box.innerHTML=dashLayout({fun,A,B,C,W,D,E:M[0]||"",F:M[1]||""});
+  box.innerHTML=dashLayout({doc:docPanel(),fun,A,B,C,W,D,E:M[0]||"",F:M[1]||""});
   if(go)box.querySelectorAll(".fb b[data-n]").forEach((b,i)=>countUp(b,+b.dataset.n,i*60));
 }
 function countUp(el,to,delay){
@@ -831,6 +876,8 @@ function paint(notes,hist){
   $("#dTitle").innerHTML=isNew?"新增參訪紀錄":`${esc(CUR.elderName||"（未填）")}<small>${esc(CUR.id)}</small>`;
   VIEWSTAGE=null;renderStatus();
   renderGive();renderWait();
+  $("#docTop").innerHTML=`<div class="grid">${DOCS.DOC_ITEMS.map(i=>sel(i.k,i.n,i.opts)).join("")}${ta("handoverNote","合約交接備註（約束、DNR 等）",{ph:"例：已簽約束同意書；DNR 已簽、正本在病歷"})}</div>`;
+  closeDocs();
   $("#dBody").innerHTML=`
   <div class="grp"><b>① 初步參訪時詢問</b><span>第一次接觸就要問清楚</span></div>
   <div class="sec"><h3>參訪人資料</h3><div class="grid">
@@ -884,8 +931,6 @@ function paint(notes,hist){
     ${inp("stayStart","預入住開始日",{type:"date"})}${inp("stayEnd","預入住結束日（長期入住可不填）",{type:"date"})}
     <div class="fl w"><div id="stayDays" style="font-size:13.5px;color:var(--g);font-weight:700;min-height:20px"></div></div>
     ${inp("nurse","主責護理（護理師姓名）",{w:1})}
-    ${sel("chkExam","體檢報告（控床）",["未繳","已繳","待補"])}${sel("chkContract","入住合約（行政）",["未簽","已簽"])}
-    ${sel("chkFee","入住費用說明（行政）",["未說明","已說明"])}
   </div></div>
   <div class="sec"><h3>入住與退住安排</h3><div class="grid">
     <div class="fl w"><div class="subh">入住</div></div>
@@ -931,7 +976,7 @@ function paint(notes,hist){
   </div>
   <div class="sec"><details class="fold"><summary>修改歷程（${hist.length}）</summary><div class="in2 hs">${hist.length?hist.map(h=>`<div>${esc(fmtT(h.time))} <b>${esc(h.by)}</b>：${esc(h.field)} ${h.oldV!==""?`<del>${esc(h.oldV)}</del> → `:""}<ins>${esc(h.newV)}</ins></div>`).join(""):"尚無修改"}</div></details></div>`}`;
   // 填值
-  $$("#dBody [name]").forEach(el=>{el.value=CUR[el.name]==null?"":CUR[el.name];el.addEventListener("input",onEdit);el.addEventListener("change",onEdit)});
+  $$("#dBody [name], #docTop [name]").forEach(el=>{el.value=CUR[el.name]==null?"":CUR[el.name];el.addEventListener("input",onEdit);el.addEventListener("change",onEdit)});
   const cs=(CUR.conditions||"").split("、").filter(Boolean);
   const condVals=()=>$$("#condBox input:checked,#condBox select").map(x=>x.value).filter(Boolean).join("、");
   const condChg=()=>{CUR.conditions=condVals();recalc();mark()};
@@ -953,6 +998,52 @@ function autoGrowAll(){$$("#dBody textarea.auto").forEach(autoGrow)}
 document.addEventListener("toggle",e=>{if(e.target.tagName==="DETAILS"&&e.target.open)autoGrowAll()},true);
 function onEdit(e){const el=e.target;if(!el.name)return;if(el.classList&&el.classList.contains("auto"))autoGrow(el);CUR[el.name]=el.value;if(el.name==="thankCall"&&el.value&&!CUR.thankDate){CUR.thankDate=today();const d=document.querySelector('#dBody [name="thankDate"]');if(d)d.value=CUR.thankDate}if(el.name==="feeding")syncDiet();if(el.name==="curPlace")syncPlace();if(el.name==="assess1966"){syncSvc();mark()}if(el.name==="stayStart"||el.name==="stayEnd")updateStayDays();mark()}
 function stayDays(c){const s=c.stayStart,e=c.stayEnd;if(!s||!e)return 0;const d=Math.round((new Date(e+"T00:00:00")-new Date(s+"T00:00:00"))/864e5);return d<0?-1:d+1}   // 含頭尾兩天
+function openDocs(){$("#dm").classList.add("on")}
+function closeDocs(){$("#dm").classList.remove("on")}
+/* 列印目前畫面上的檢查表（含還沒儲存的勾選） */
+async function printDocs(){
+  const rows=DOCS.DOC_ITEMS.map(i=>{const v=String(CUR[i.k]||""),x=docDoneInfo(i),ok=!!x;
+    return `<tr class="${ok?"ok":"no"}"><td><span class="mk">${ok?"✓":""}</span></td><td>${esc(i.n)}</td><td class="st">${esc(v||i.opts[0])}</td><td>${!x?"":x.pending?"尚未儲存":x.t?esc(fmtT(x.t)):"—"}</td><td>${esc(x&&x.by||"")}</td></tr>`}).join("");
+  const n=DOCS.DOC_ITEMS.length,m=DOCS.missing(CUR).length,at=DOCS.allDoneAt(CUR);
+  const cell=(k,v)=>`<div><dt>${k}</dt><dd>${esc(v||"")}</dd></div>`;
+  $("#docPrint").innerHTML=`<header><img src="../portal-img/logo.png" alt="線東大眾護理之家"><h1>入住文件收取檢查表</h1></header>
+    <dl>${cell("長者姓名",CUR.elderName)}${cell("床號",CUR.bedNo)}${cell("預入住日",CUR.stayStart)}${cell("聯絡家屬",CUR.visitorName)}${cell("家屬電話",CUR.mobile||CUR.phone)}${cell("全部完成時間",at?fmtT(at):m?"尚未收齊":"")}</dl>
+    <div class="sum"><span>已完成 ${n-m}／${n}</span><span class="bar"><i style="width:${Math.round((n-m)/n*100)}%"></i></span></div>
+    <table><thead><tr><th></th><th>項目</th><th>狀態</th><th>完成時間</th><th>經手人</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="note"><b>合約交接備註（約束、DNR 等）</b><div>${esc(CUR.handoverNote||"")}</div></div>
+    <div class="foot"><span>列印：${today()}　${esc(me()||"")}</span>
+      <span class="done${m?"":" all"}"><small>完成時間</small><b>${m?`尚未全部完成（還缺 ${m} 項）`:DOCS.DOC_ITEMS.some(i=>docDoneInfo(i).pending)?"儲存後才會記錄":at?esc(fmtT(at)):"—"}</b></span></div>`;
+  await $("#docPrint img").decode().catch(()=>{});   // 等標誌載好再開列印視窗
+  document.body.classList.add("doc-print");
+  addEventListener("afterprint",()=>document.body.classList.remove("doc-print"),{once:true});
+  window.print();
+}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#dm").classList.contains("on")){closeDocs();e.stopImmediatePropagation()}},true);
+function updateDocSum(){const el=$("#docSum");if(!el)return;const m=DOCS.missing(CUR),n=DOCS.DOC_ITEMS.length,d=DOCS.daysTo(CUR,today());
+  const soon=m.length&&d!==null&&d<=DOCS.REMIND_DAYS&&DOCS.waiting(CUR);
+  el.className="docsum"+(soon?" soon":m.length?"":" ok");$("#docBar").classList.toggle("soon",!!soon);
+  const at=DOCS.allDoneAt(CUR);
+  el.textContent=m.length?`已完成 ${n-m.length}／${n}${soon?(d<0?"・已過預定入住日":d===0?"・今天入住":`・再 ${d} 天入住`)+"，還缺："+m.join("、"):""}`:"✓ 都齊了"+(at?`（${fmtT(at)} 完成）`:"");
+  paintDocTimes()}
+/* 每一項下面顯示完成時間。剛改、還沒存的先提示「儲存後記錄」 */
+function docDoneInfo(i){
+  if(!i.done.includes(String(CUR[i.k]||"")))return null;
+  if(!i.done.includes(String(ORIG[i.k]||""))||!CUR.id)return{pending:true};
+  return DOCS.logOf(CUR)[i.k]||{};
+}
+function paintDocTimes(){
+  DOCS.DOC_ITEMS.forEach(i=>{const f=$(`#docTop .fl[data-k="${i.k}"]`);if(!f)return;
+    let s=f.querySelector(".doct");if(!s){s=document.createElement("small");s.className="doct";f.appendChild(s)}
+    const x=docDoneInfo(i);s.textContent=!x?"":x.pending?"儲存後記錄完成時間":x.t?`✓ ${fmtT(x.t)} 完成・${x.by||""}`:""});
+}
+function docPanel(){
+  const t=today(),list=ROWS.filter(DOCS.waiting).map(r=>({r,d:DOCS.daysTo(r,t),m:DOCS.missing(r)})).sort((x,y)=>(x.d==null?999:x.d)-(y.d==null?999:y.d));
+  const hot=list.filter(x=>DOCS.needRemind(x.r,t)).length;
+  const when=d=>d==null?"入住日未填":d<0?"已過預定日":d===0?"今天入住":d+" 天後入住";
+  const warn=hot?`<p class="docwarn">⚠ ${hot} 位 ${DOCS.REMIND_DAYS} 天內要入住、文件還沒收齊</p>`:"";
+  return dpanel("入住文件收取","待入住個案的文件與合約簽署狀態",
+    `<div class="docp">${warn}`+dlist(list,x=>dli(x.r,`<span class="tag${DOCS.needRemind(x.r,t)?" docbad":""}">${when(x.d)}</span><span class="tag">合約${x.r.chkContract==="已簽"?"已簽":"未簽"}</span><small>${x.m.length?"缺 "+esc(x.m.join("、")):"文件齊全 ✓ "+esc(fmtT(DOCS.allDoneAt(x.r)))}</small>`),"目前沒有待入住的個案",20)+`</div>`,list.length);
+}
 function updateStayDays(){const el=$("#stayDays");if(!el)return;const n=stayDays(CUR);el.style.color=n<0?"var(--red)":"var(--g)";el.textContent=n<0?"⚠ 結束日早於開始日":(n>0?`共 ${n} 天`:"")}
 function roomRange(){const ps=(CUR.roomType||"").split("、").map(n=>PRICE.rooms.find(r=>r.name===n)).filter(Boolean).map(r=>r.price);if(!ps.length)return null;const cs=(CUR.conditions||"").split("、").filter(Boolean),add=cs.reduce((s,k)=>s+((PRICE.addons.find(a=>a.key===k)||{}).price||0),0);return [Math.min(...ps)+add,Math.max(...ps)+add]}
 function calcEst(){const r=roomRange();return r?r[0]:null}
@@ -966,8 +1057,8 @@ const KEYS=()=>Object.keys(LABEL);
 function dirty(){return !!CUR&&KEYS().some(k=>String(CUR[k]==null?"":CUR[k])!==String(ORIG[k]==null?"":ORIG[k]))}
 function mark(){
   if(!CUR)return;
-  renderReq();$$("#dBody .fl.bad").forEach(f=>{const k=f.dataset.k;if(String(CUR[k]==null?"":CUR[k]).trim())f.classList.remove("bad")});
-  $$("#dBody .fl[data-k]").forEach(f=>{const k=f.dataset.k;f.classList.toggle("chg",String(CUR[k]==null?"":CUR[k])!==String(ORIG[k]==null?"":ORIG[k]))});
+  updateDocSum();renderReq();$$("#dBody .fl.bad").forEach(f=>{const k=f.dataset.k;if(String(CUR[k]==null?"":CUR[k]).trim())f.classList.remove("bad")});
+  $$("#dBody .fl[data-k], #docTop .fl[data-k]").forEach(f=>{const k=f.dataset.k;f.classList.toggle("chg",String(CUR[k]==null?"":CUR[k])!==String(ORIG[k]==null?"":ORIG[k]))});
   const d=dirty();$("#dSt").textContent=d?"● 有尚未儲存的修改":(CUR.id?`最後更新：${fmtT(CUR.updatedAt)} ${CUR.updatedBy||""}`:"");$("#dSt").style.color=d?"var(--warm)":"var(--sub)";
   $("#saveBtn").disabled=!d;
 }
