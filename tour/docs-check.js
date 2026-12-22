@@ -20,7 +20,7 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
     return Math.round((Date.parse(s) - Date.parse(today)) / 864e5);
   }
-  const waiting = c => c.status !== "已入住" && c.status !== "放棄" && (c.status === "已安排床位" || !!c.stayStart);
+  const waiting = c => c.status === "已安排床位";  // 只看已安排床位；光填了預計入住日不算
   const needRemind = (c, today) => { const d = daysTo(c, today); return waiting(c) && d !== null && d <= REMIND_DAYS && missing(c).length > 0; };
   /** 完成紀錄 {欄位:{t,by}}；存檔時由後端寫入（示範模式用下面的 stamp） */
   const logOf = c => { try { return JSON.parse(c.docLog || "{}") || {}; } catch (e) { return {}; } };
