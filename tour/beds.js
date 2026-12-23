@@ -12,7 +12,7 @@ async function bedsLoad() {
   BEDS.loading = false; drawBeds();
 }
 
-const bedMatch = b => BEDS.filter === "all" || (b.status === "empty" && (BEDS.filter === "empty" || b.sex === BEDS.filter || b.sex === "皆可"));
+const bedMatch = b => BEDS.filter === "all" || (b.status === "empty" && !b.reserved && (BEDS.filter === "empty" || b.sex === BEDS.filter || b.sex === "皆可"));
 
 function drawBeds() {
   const box = $("#v-beds"); if (!box) return;
@@ -72,7 +72,7 @@ function bedsPlan(d) {
     const top = y + h - 6 - rows * 31;   // 床靠房間下緣排，房號留在上面
     beds.forEach((b, i) => {
       const bx = x + 5 + Math.floor(i / rows) * (bw + 6), by = top + (i % rows) * 31;
-      const label = b.name || (b.sex ? (b.sex === "皆可" ? "皆可" : b.sex + "床") : "空床") + (b.note ? "＊" : "");
+      const label = b.name || (b.reserved ? "預 " + b.reserved : "") || (b.sex ? (b.sex === "皆可" ? "皆可" : b.sex + "床") : "空床") + (b.note ? "＊" : "");
       s += `<g class="pl-bed st-${b.status}${bedMatch(b) ? "" : " dim"}" role="button" tabindex="0" onclick="bedsShow('${esc(b.id)}')" onkeydown="if(event.key==='Enter')bedsShow('${esc(b.id)}')"><title>${esc(b.id + " " + BED_LABEL[b.status])}</title>`
         + `<rect x="${bx}" y="${by}" width="${bw}" height="28" rx="5"/>${b.extra ? `<rect class="pl-extra" x="${bx}" y="${by}" width="6" height="28"/>` : ""}`
         + `<text x="${bx + 10}" y="${by + 19}">${esc(b.no)} ${esc(label.slice(0, 4))}</text>${b.date ? `<text class="pl-date" x="${bx + bw - 3}" y="${by + 18}">${esc(b.date)}</text>` : ""}</g>`;
