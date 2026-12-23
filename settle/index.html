@@ -188,7 +188,7 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
 @media (max-width:640px){.rqrow{grid-template-columns:1fr 1fr;border-bottom:1px dashed var(--t-line);padding-bottom:8px}}
 @media print{html{background:#fff!important}body.ps:has(.rq){margin:0!important;padding:0!important;min-height:0!important}}
 /* 請款單列印版：欄寬、列高、字型照原本的 Word 範本（單位 mm） */
-.rq{position:relative;width:186.5mm;max-width:100%;height:283mm;page:rq;margin:0 auto;overflow:hidden;box-sizing:border-box;background:#fff;color:#000;font:400 12pt/1.3 'BiauKaiTC','BiauKai','DFKai-SB','標楷體','Kaiti TC','STKaiti',serif;page-break-inside:avoid}
+.rq{position:relative;width:186.5mm;max-width:100%;height:283mm;max-height:99vh;page:rq;margin:0 auto;overflow:hidden;box-sizing:border-box;background:#fff;color:#000;font:400 12pt/1.3 'BiauKaiTC','BiauKai','DFKai-SB','標楷體','Kaiti TC','STKaiti',serif;page-break-inside:avoid}
 @page rq{size:A4;margin:8mm 6mm 4mm 12mm}
 .rq+.rq{page-break-before:always}
 @page oi{size:A4 landscape;margin:10mm}
@@ -924,7 +924,7 @@ function openRequest(){
 }
 function hasPay(f,p){ return f.items.some(function(x){ return x.pay===p; }); }
 function requestHTML(f){
-  var rows="", i, n=Math.max(4,f.items.length);
+  var rows="", i, n=f.items.length;
   for(i=0;i<n;i++){ var x=f.items[i];
     rows+='<tr style="height:12mm"><td>'+(x?esc(x.text):"")+'</td><td></td><td></td><td>'+(x?fmt(x.amount):"")+'</td><td>'+(x?esc(x.plan):"")+'</td>'
       +["cash","card","transfer"].map(function(p){ return '<td class="s">'+(x&&x.pay===p?"v":"")+'</td>'; }).join("")+'</tr>'; }
@@ -943,7 +943,7 @@ function requestHTML(f){
     +'<tr style="height:12.8mm"><td class="l nr" colspan="2">申請人：　　'+esc(f.who)+'</td><td class="l nl">部門主管：</td><td class="got" rowspan="2">領<br>款<br>人</td><td rowspan="2"></td></tr>'
     +'<tr style="height:12.8mm"><td class="l nr" colspan="2">出　納：</td><td class="l nl">財會主管：</td></tr></table>'
     +'<div class="float">'+dots("．．．．．．．．．．．．．．．．．．原．始．憑．證．黏．貼．請．沿．此．線．浮．貼．．．．．．．．．．．．．．．．．．")+'</div>'
-    +'<div class="side">'+d14+"原．始．憑．證．黏．貼．勿．超．過．此．線"+d14+'</div>'
+    +'<div class="side" style="top:'+(175+(n-4)*12)+'mm">'+(n>7?"原始憑證黏貼勿超過此線":(n>4?"":d14)+"原．始．憑．證．黏．貼．勿．超．過．此．線"+d14)+'</div>'
     +'<div class="foot"><span>表-F2-028</span><span>2014/01/01 製</span></div></div>';
 }
 function loadJSZip(){
@@ -958,7 +958,7 @@ function fill(t,map){ return t.replace(/\{\{(\w+)\}\}/g,function(m,k){ return k 
 /* 把資料填進 Word 範本（request-template.docx，版面就是機構原本的請款單，裡面沒有任何真實資料） */
 function requestXml(xml,f){
   var at=xml.indexOf("{{DESC}}"), a=Math.max(xml.lastIndexOf("<w:tr>",at),xml.lastIndexOf("<w:tr ",at)), b=xml.indexOf("</w:tr>",at)+7;
-  var tpl=xml.slice(a,b), rows="", n=Math.max(4,f.items.length);
+  var tpl=xml.slice(a,b), rows="", n=f.items.length;
   for(var i=0;i<n;i++){ var x=f.items[i];
     rows+=fill(tpl,{ DESC:x?x.text:"", AMT:x?fmt(x.amount):"", PLAN:x?x.plan:"", C:x&&x.pay==="cash"?"v":"", K:x&&x.pay==="card"?"v":"", T:x&&x.pay==="transfer"?"v":"" }); }
   return fill(xml.slice(0,a)+rows+xml.slice(b),{ DATE:f.date, B1:f.kind==="pay"?"■":"□", B2:f.kind==="adv"?"■":"□", TOTAL:fmt(f.total), CHK:"□", TRF:hasPay(f,"transfer")?"■":"□", NOTE:f.note, APPLICANT:f.who });
