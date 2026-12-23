@@ -256,6 +256,7 @@ textarea.notes:focus{outline:none;border-color:var(--teal)}
       <button class="btn sec sm" id="btnSearch"><span class="ico" style="--ico:url(../assets/common/icon-search.webp)"></span>搜尋費用</button>
       <button class="btn sec sm" id="btnReq"><span class="ico" style="--ico:url(../assets/settle/icon-request.svg)"></span>製作請款單</button>
       <button class="btn sec sm" id="btnIncome"><span class="ico" style="--ico:url(../assets/settle/icon-income-slip.svg)"></span>其他收入單</button>
+      <button class="btn sec sm" id="btnMail" hidden><span class="ico" style="--ico:url(../assets/settle/icon-mail.svg)"></span>寄信設定</button>
       <button class="btn sec sm" id="btnRef"><span class="ico" style="--ico:url(../assets/common/icon-refresh.webp)"></span>重新整理</button>
     </div>
 
@@ -571,9 +572,9 @@ function printDay(){
     $("mNo").onclick=closeModal; $("mYes").onclick=function(){ setTimeout(closeModal,300); };
   }).catch(function(e){ b.disabled=false; netFail(e); });
 }
-function offerXlsx(){
+function offerXlsx(mail){
   var h=$("modalHost");
-  h.innerHTML='<div class="modal"><div class="box"><img class="st-art" src="../assets/settle/state-closed.webp" alt=""><h2>已結帳，要下載這個月的日報表嗎？</h2><p>會下載一份 Excel 檔（包含這個月所有日期的分頁，版面和試算表一樣）。之後也可以按下方的「下載 Excel」再拿。</p><div class="foot"><button class="btn sec" id="mNo">先不要</button><button class="btn main" id="mYes">下載 Excel</button></div></div></div>';
+  h.innerHTML='<div class="modal"><div class="box"><img class="st-art" src="../assets/settle/state-closed.webp" alt=""><h2>已結帳，要下載這個月的日報表嗎？</h2>'+(mail?'<p style="font-weight:700'+(mail.sent?'':';color:#B3261E')+'">'+esc(mailMsg(mail))+'</p>':'')+'<p>會下載一份 Excel 檔（包含這個月所有日期的分頁，版面和試算表一樣）。之後也可以按下方的「下載 Excel」再拿。</p><div class="foot"><button class="btn sec" id="mNo">先不要</button><button class="btn main" id="mYes">下載 Excel</button></div></div></div>';
   $("mNo").onclick=closeModal; $("mYes").onclick=function(){ closeModal(); saveXlsx(); };
 }
 function saveXlsx(done){   /* 把這天輸出成 Excel 檔下載 */
@@ -595,11 +596,11 @@ function closeDay(){
     b.disabled=false;
     if(!j||!j.ok){ if(j&&j.day) applyDay(j.day); say(errText(j)); return; }
     var list=j.problems.length ? '<p style="margin-bottom:4px;color:#8A4A12;font-weight:700">結帳前請先確認：</p><ul>'+j.problems.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ul>' : "";
-    ask("要結帳 "+dateText(S.date)+" 嗎？","結帳後這一天就鎖起來，不能再從系統修改，要改需要主管解鎖。通常是印出來給主管簽核後再結帳。","結帳（鎖定）","先不要",function(){
+    ask("要結帳 "+dateText(S.date)+" 嗎？","結帳後這一天就鎖起來，不能再從系統修改，要改需要主管解鎖。通常是印出來給主管簽核後再結帳。"+(j.mailTo?"結帳後會自動把當月日報表寄給："+j.mailTo:""),"結帳（鎖定）","先不要",function(){
       $("mYes").disabled=true;
-      api("day.close",{date:S.date,ver:S.day.ver,confirm:true}).then(function(r){
+      api("day.close",{date:S.date,ver:S.day.ver,confirm:true},120000).then(function(r){
         closeModal();
-        if(r&&r.ok){ applyDay(r.day); say("已結帳。",true); offerXlsx(); return; }
+        if(r&&r.ok){ applyDay(r.day); say(mailMsg(r.mail),!(r.mail&&!r.mail.sent)); offerXlsx(r.mail); return; }
         if(r&&r.day) applyDay(r.day); say(errText(r));
       }).catch(function(e){ closeModal(); netFail(e); });
     }, list);
@@ -615,6 +616,27 @@ function reopenDay(){
       say(errText(r));
     }).catch(function(e){ closeModal(); netFail(e); });
   },'<textarea id="why" maxlength="100" placeholder="例：金額打錯了"></textarea>');
+}
+
+/* ===== 結帳後寄信 ===== */
+function mailMsg(m){
+  if(!m) return "已結帳。";
+  if(m.sent) return "已結帳，"+(m.revised?"更正版":"")+"日報表已寄給 "+m.to+"。";
+  return "已結帳，但信沒有寄出（"+(m.error||"原因不明")+"）。請下載 Excel 自己寄，或請主管解鎖後再結帳一次。";
+}
+function openMail(){
+  var h=$("modalHost");
+  h.innerHTML='<div class="modal"><div class="box"><h2><span class="ico" style="--ico:url(../assets/settle/icon-mail.svg)"></span> 寄信設定</h2><p class="sub">按「結帳」後，系統會把<b>當月完整的日報表 Excel</b> 寄到這些信箱。裡面有住民資料，請只填應該看到的人。一行一個，最多 10 個；全部清空就不寄。</p>'
+    +'<textarea id="mailTo" rows="5" placeholder="name@example.com">'+esc(String(S.settings.mailTo||"").split(/,\s*/).filter(Boolean).join("\n"))+'</textarea>'
+    +'<div class="foot"><button class="btn sec" id="mNo">取消</button><button class="btn main" id="mYes">儲存</button></div></div></div>';
+  $("mNo").onclick=closeModal;
+  $("mYes").onclick=function(){
+    var b=this; b.disabled=true;
+    api("mail.set",{to:$("mailTo").value}).then(function(j){
+      if(j&&j.ok){ S.settings.mailTo=j.mailTo; closeModal(); say(j.mailTo?"已儲存收件信箱。":"已清空，結帳後不會寄信。",true); return; }
+      b.disabled=false; say(j&&j.error==="invalid"?"信箱格式不對，或超過 10 個。":errText(j));
+    }).catch(function(e){ b.disabled=false; netFail(e); });
+  };
 }
 
 /* ===== 專案存款與存款單 ===== */
@@ -1299,7 +1321,7 @@ function bind(){
   $("depName").addEventListener("keydown",function(ev){ if(ev.key==="Enter"&&!ev.isComposing&&ev.keyCode!==229){ ev.preventDefault(); depSet("project",this.value.trim(),depPicked()); } });
   $("btnSlip").onclick=openSlip;
   $("custAdd").onclick=function(){ if(S.locked){ say("這天已結帳，不能新增。"); return; } custAdd(); };
-  $("btnPetty").onclick=openPetty; $("btnSearch").onclick=openSearch; $("btnReq").onclick=openRequest; $("btnIncome").onclick=openIncome;
+  $("btnPetty").onclick=openPetty; $("btnSearch").onclick=openSearch; $("btnReq").onclick=openRequest; $("btnIncome").onclick=openIncome; $("btnMail").onclick=openMail;
   $("btnSave").onclick=function(){ save(); };
   $("btnPrint").onclick=printDay; $("btnXlsx").onclick=function(){ saveXlsx(); }; $("btnClose").onclick=closeDay; $("btnReopen").onclick=reopenDay;
   $("btnRef").onclick=function(){ if(S.dirty){ ask("有尚未儲存的修改","重新整理會讓剛剛打的內容消失。","放棄並重新整理","留在這裡",function(){ closeModal(); S.dirty=false; load(S.date); }); } else load(S.date); };
@@ -1320,7 +1342,7 @@ function bind(){
   setTimeout(function(){ var l=$("loading"); if(l&&!l.hidden) $("loadHint").textContent="後端回應比較慢（第一次開啟可能要 10 秒以上）。若一直沒有畫面，請重新整理頁面，仍不行請通知管理員。"; },12000);
   api("bootstrap").then(function(j){
     if(!j||!j.ok){ stopLoad(); if(j&&j.error==="forbidden"){ $("denied").hidden=false; return; } say(errText(j)); return; }
-    S.settings=j.settings; S.today=j.today; S.role=j.role;
+    S.settings=j.settings; S.today=j.today; S.role=j.role; $("btnMail").hidden=j.role!=="manager";
     return load(j.today).then(function(){
       api("hist").then(function(h){ if(h&&h.ok) ["cashIn","pettyIn","pettyOut","bill"].forEach(function(b){ $("dl-"+b).innerHTML=(h.hist[b]||[]).map(function(t){ return '<option value="'+esc(t)+'">'; }).join(""); }); }).catch(function(){});
     });
