@@ -44,6 +44,7 @@
       '.gate.holiday .page-leaf{width:clamp(115px,18vw,230px);opacity:1}' +
       '.holiday-corner{position:fixed;bottom:0;width:clamp(80px,12vw,180px);height:auto;pointer-events:none;z-index:-1}' +
       '.holiday-corner.bl{left:0}.holiday-corner.br{right:0}' +
+      '.welcome p.holiday-greet{color:#B65B16;font-weight:700;font-size:17px;margin-top:8px}' +
       '@media print{.holiday-corner{display:none!important}}';
     document.head.appendChild(style);
 
@@ -52,6 +53,38 @@
       gate.classList.add('holiday');
       swap(gate.querySelector('.gate-scene img'), 'building');
     }
+    // 入口首頁「歡迎回來」橫幅：換節日院區圖，加一句問候（跟著語言切換）
+    var welcome = document.querySelector('.welcome');
+    if (welcome) {
+      var bld = welcome.querySelector('.bld');
+      if (bld) swap(bld, 'building');
+      var greet = {
+        dongzhi:   ['冬至快到了，記得吃碗湯圓暖一暖', 'Selamat Festival Dongzhi, tetap hangat ya', 'Sắp đến Đông chí, nhớ giữ ấm nhé'],
+        xmas:      ['聖誕快樂，願你今天暖暖的', 'Selamat Natal, semoga harimu hangat', 'Giáng sinh vui vẻ, chúc bạn ấm áp'],
+        countdown: ['今年辛苦了，一起迎接新的一年', 'Terima kasih atas kerja kerasmu tahun ini', 'Cảm ơn bạn đã vất vả cả năm nay'],
+        newyear:   ['新年快樂，今年也請多指教', 'Selamat Tahun Baru', 'Chúc mừng năm mới'],
+        cny:       ['新春快樂，平安順心', 'Selamat Tahun Baru Imlek', 'Chúc mừng Tết Nguyên Đán'],
+        lantern:   ['元宵節快樂，團團圓圓', 'Selamat Festival Lampion', 'Chúc mừng Tết Nguyên Tiêu'],
+        spring:    ['連假愉快，出入平安', 'Selamat berlibur, hati-hati di jalan', 'Chúc kỳ nghỉ vui vẻ, đi lại bình an'],
+        mother:    ['母親節快樂，謝謝每一位照顧者', 'Selamat Hari Ibu', 'Chúc mừng Ngày của Mẹ'],
+        nurse:     ['護師節快樂，辛苦了', 'Selamat Hari Perawat, terima kasih', 'Chúc mừng Ngày Điều dưỡng, cảm ơn bạn'],
+        dragonboat:['端午安康', 'Selamat Festival Perahu Naga', 'Chúc Tết Đoan Ngọ bình an'],
+        father:    ['父親節快樂', 'Selamat Hari Ayah', 'Chúc mừng Ngày của Cha'],
+        midautumn: ['中秋節快樂，月圓人團圓', 'Selamat Festival Pertengahan Musim Gugur', 'Chúc Tết Trung Thu vui vẻ'],
+        chongyang: ['重陽敬老，祝長輩健康平安', 'Selamat Hari Lansia, semoga para lansia sehat', 'Tết Trùng Cửu, chúc các cụ mạnh khỏe'],
+        national:  ['國慶日快樂', 'Selamat Hari Nasional', 'Chúc mừng Quốc khánh']
+      }[pick];
+      var line = document.createElement('p');
+      line.className = 'holiday-greet';
+      welcome.appendChild(line);
+      var say = function(){
+        var l = document.documentElement.getAttribute('lang') || '';
+        line.textContent = greet[l === 'id' ? 1 : l === 'vi' ? 2 : 0];
+      };
+      say();
+      new MutationObserver(say).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    }
+
     // 頁面原本就有角落葉片：直接換圖
     var leaves = document.querySelectorAll('.page-leaf, .v-page-leaf');
     [].forEach.call(leaves, function(img){
