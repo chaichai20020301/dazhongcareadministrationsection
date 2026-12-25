@@ -111,6 +111,7 @@ h1{margin:0 0 4px;font:900 27px/1.25 'Noto Serif TC',serif;color:#092F25;letter-
 .tag{display:inline-flex;align-items:center;gap:5px;padding:3px 11px 3px 4px;font-size:13px}
 .tag img{width:22px;height:22px}
 .tag.r-manager{background:#FFF0D7;color:#8A4A12}
+.tag.r-robot{background:#ECECE8;color:#4A4A45}
 .tag.r-admin,.tag.r-care{background:#EAF3DC;color:#14563F}
 .tag.r-nurse,.tag.r-nurseadmin{background:#E6F1EE;color:#1D5049}
 .tag.st{background:#FFF5E6;color:#8A4A12;padding-left:9px}
@@ -139,7 +140,7 @@ h1{margin:0 0 4px;font:900 27px/1.25 'Noto Serif TC',serif;color:#092F25;letter-
 .f input,.f select{border-color:#D3D8C8;border-radius:12px;background:#FFFDF8}
 .f input:focus{outline:none;border-color:#B65B16;box-shadow:0 0 0 4px rgba(182,91,22,.12)}
 #fRole{display:none}
-.p-roles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.p-roles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .p-role{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:1.5px solid #E3E5D8;border-radius:14px;background:#FFFDF8;
   font:600 13px 'Noto Sans TC';color:#3E5A4C;cursor:pointer}
 .p-role img{width:32px;height:32px}
@@ -204,7 +205,7 @@ h1{margin:0 0 4px;font:900 27px/1.25 'Noto Serif TC',serif;color:#092F25;letter-
 <div class="modal" id="modal"><div class="box">
   <h2 id="mt">新增人員</h2>
   <div class="f"><label for="fName">姓名</label><input id="fName" type="text" maxlength="20" autocomplete="off"><div class="hint" id="nameHint">登入時要打的姓名（不分大小寫、空白）。</div></div>
-  <div class="f"><label for="fRole">身份</label><select id="fRole"><option value="manager">主管</option><option value="admin">行政</option><option value="nurseadmin">護理行政</option><option value="nurse">護理</option><option value="care">照服</option></select><div class="p-roles" id="roleTiles"></div></div>
+  <div class="f"><label for="fRole">身份</label><select id="fRole"><option value="manager">主管</option><option value="admin">行政</option><option value="nurseadmin">護理行政</option><option value="nurse">護理</option><option value="care">照服</option><option value="robot">機器人（只能讀）</option></select><div class="p-roles" id="roleTiles"></div></div>
   <div class="f"><label for="fCode"><i class="p-ico" style="--ico:url(../assets/people/icon-key.webp)"></i>通行碼</label><input id="fCode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="6 位數字"><div class="hint" id="codeHint">每人自己的 6 位數字，不要重複、不要用 123456 或生日。</div></div>
   <div class="f chk"><label><input id="fActive" type="checkbox" checked> 啟用（取消勾選＝停用，無法登入）</label></div>
   <div class="msg err" id="fMsg"></div>
@@ -214,10 +215,10 @@ h1{margin:0 0 4px;font:900 27px/1.25 'Noto Serif TC',serif;color:#092F25;letter-
 <script>
 var AUTH_API = "https://script.google.com/macros/s/AKfycbwadUVv4zkMZrE13JohVslg1LEZoMrWlUGQ8TSETNExaMLHZglE_zhEyTIs_rrDf8g8/exec";
 var $ = function(id){ return document.getElementById(id); };
-var ROLES = { manager:"主管", admin:"行政", nurseadmin:"護理行政", nurse:"護理", care:"照服" };
+var ROLES = { manager:"主管", admin:"行政", nurseadmin:"護理行政", nurse:"護理", care:"照服", robot:"機器人" };
 var people = [], editing = null, saving = false;
 var FILTER = "";   // 依身份篩選（空＝全部）
-var ROLE_ICON = function(r){ return "../assets/people/role-" + (ROLES[r] ? r : "admin") + ".webp"; };
+var ROLE_ICON = function(r){ return "../assets/people/role-" + (ROLES[r] && r !== "robot" ? r : "admin") + ".webp"; };
 function pico(n){ return '<i class="p-ico" style="--ico:url(../assets/' + n + '.webp)"></i>'; }
 function pstate(n, w, t){ return '<div class="empty"><img class="p-state" src="../assets/' + n + '.webp" alt="" style="width:' + w + 'px">' + t + '</div>'; }
 function fmtLast(v){
