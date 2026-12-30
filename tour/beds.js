@@ -50,6 +50,30 @@ const planArea = (x, y, w, h, label) => `<rect class="pl-area" x="${x}" y="${y}"
 const PLAN_ART = { "2F": "floor-2F3F", "3F": "floor-2F3F", "5F": "floor-5F" };
 const PLAN_S = 1536 / 1283, PLAN_Y = 52 - (1024 - 636 * PLAN_S) / 2 / PLAN_S;
 
+/* 床位實際擺放（照各樓疏散圖上的磁鐵，使用者 12/30 確認）：房號末兩碼 → 床號 → [中心 x, 中心 y, 寬]。
+   沒列到的床（新增床號）照舊排在房間下緣。寬度小的床格分兩行寫。 */
+function planPos(f) {
+  const col = (x, ys) => { const o = {}; Object.keys(ys).forEach(n => o[n] = [x, ys[n], 100]); return o; };
+  const at = (w, list) => { const o = {}; Object.keys(list).forEach(n => o[n] = list[n].concat(w)); return o; };
+  const five = f === "5";
+  return Object.assign({
+    "05": col(775, { 5: 154, 3: 210, 2: 265, 1: 325 }),
+    "03": col(897, f === "2" ? { 1: 154, 2: 210, 3: 265, 5: 325 } : f === "3" ? { 6: 142, 5: 186, 3: 232, 2: 280, 1: 328 } : { 5: 154, 3: 210, 2: 265, 1: 325 }),
+    "02": Object.assign(col(1015, { 6: 145, 5: 198, 3: 253, 2: 308 }), col(1137, { 1: 308 })),   // L 形房，1 床在右下
+    "01": col(1133, { 1: 165 }),
+    "06": at(74, five ? { 1: [837, 497], 2: [837, 626], 6: [917, 497], 5: [917, 562], 3: [917, 626] }
+                      : { 5: [837, 497], 6: [837, 626], 1: [917, 497], 2: [917, 562], 3: [917, 626] }),
+    "07": at(76, { 3: [999, 497], 5: [999, 562], 6: [999, 626], 1: [1082, 497], 2: [1082, 626] })
+  }, five ? {
+    "08": at(62, { 1: [58, 510], 2: [123, 510] }),
+    "09": at(62, { 1: [191, 510], 2: [256, 510] })
+  } : {
+    "08": at(64, { 3: [60, 277], 2: [127, 277], 1: [194, 277], 5: [60, 337] }),
+    "09": at(66, { 1: [61, 510], 2: [133, 510] }),
+    "10": at(76, { 1: [213, 490], 2: [213, 546], 3: [295, 518] })
+  });
+}
+
 function bedsPlan(d) {
   const f = BEDS.floor[0], five = f === "5";
   const rooms = Object.assign({}, PLAN_EAST, five ? PLAN_WEST5 : PLAN_WEST);
@@ -68,14 +92,25 @@ function bedsPlan(d) {
   Object.keys(rooms).forEach(no => {
     const [x, y, w, h] = rooms[no], room = f + no, beds = d.beds.filter(b => b.room === room);
     s += `${art ? "" : `<rect class="pl-room" x="${x}" y="${y}" width="${w}" height="${h}"/>`}<text class="pl-no" x="${x + 8}" y="${y + 22}">${room}</text>`;
-    const cols = beds.length * 31 > h - 36 ? 2 : 1, rows = Math.ceil(beds.length / cols), bw = (w - 10) / cols - (cols - 1) * 3;
-    const top = y + h - 6 - rows * 31;   // 床靠房間下緣排，房號留在上面
-    beds.forEach((b, i) => {
-      const bx = x + 5 + Math.floor(i / rows) * (bw + 6), by = top + (i % rows) * 31;
+    const pos = planPos(f)[no] || {}, rest = beds.filter(b => !pos[b.no]);
+    const cols = rest.length * 31 > h - 36 ? 2 : 1, rows = Math.ceil(rest.length / cols), rw = (w - 10) / cols - (cols - 1) * 3;
+    const top = y + h - 6 - rows * 31;
+    beds.forEach(b => {
+      let bx, by, bw, bh = 28;
+      if (pos[b.no]) {
+        bw = pos[b.no][2]; if (bw < 90) bh = 44;
+        bx = pos[b.no][0] - bw / 2; by = pos[b.no][1] - bh / 2;
+      } else {
+        const i = rest.indexOf(b); bw = rw;
+        bx = x + 5 + Math.floor(i / rows) * (bw + 6); by = top + (i % rows) * 31;
+      }
       const label = b.name || (b.reserved ? "預 " + b.reserved : "") || (b.sex ? (b.sex === "皆可" ? "皆可" : b.sex + "床") : "空床") + (b.note ? "＊" : "");
+      const text = bh > 28
+        ? `<text x="${bx + 9}" y="${by + 17}">${esc(b.no)}</text><text x="${bx + 9}" y="${by + 36}">${esc(label.slice(0, 4))}</text>`
+        : `<text x="${bx + (b.id.endsWith("02-1") ? 5 : 10)}" y="${by + 19}">${esc(b.id.endsWith("02-1") ? b.id : b.no)} ${esc(label.slice(0, 4))}</text>`;
       s += `<g class="pl-bed st-${b.status}${bedMatch(b) ? "" : " dim"}" role="button" tabindex="0" onclick="bedsShow('${esc(b.id)}')" onkeydown="if(event.key==='Enter')bedsShow('${esc(b.id)}')"><title>${esc(b.id + " " + BED_LABEL[b.status])}</title>`
-        + `<rect x="${bx}" y="${by}" width="${bw}" height="28" rx="5"/>${b.extra ? `<rect class="pl-extra" x="${bx}" y="${by}" width="6" height="28"/>` : ""}`
-        + `<text x="${bx + 10}" y="${by + 19}">${esc(b.no)} ${esc(label.slice(0, 4))}</text>${b.date ? `<text class="pl-date" x="${bx + bw - 3}" y="${by + 18}">${esc(b.date)}</text>` : ""}</g>`;
+        + `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="5"/>${b.extra ? `<rect class="pl-extra" x="${bx}" y="${by}" width="6" height="${bh}"/>` : ""}`
+        + `${text}${b.date ? `<text class="pl-date" x="${bx + bw - 3}" y="${by + (bh > 28 ? 14 : 18)}">${esc(b.date)}</text>` : ""}</g>`;
     });
   });
   return `<svg class="bd-plan" viewBox="14 52 1283 636" role="img" aria-label="${BEDS.floor} 床位平面圖">${s}</svg>`;
