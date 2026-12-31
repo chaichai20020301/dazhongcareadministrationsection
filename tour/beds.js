@@ -51,19 +51,19 @@ const PLAN_ART = { "2F": "floor-2F3F", "3F": "floor-2F3F", "5F": "floor-5F" };
 const PLAN_S = 1536 / 1283, PLAN_Y = 52 - (1024 - 636 * PLAN_S) / 2 / PLAN_S;
 
 /* 床位實際擺放（照各樓疏散圖上的磁鐵，使用者 12/30 確認）：房號末兩碼 → 床號 → [中心 x, 中心 y, 寬]。
-   沒列到的床（新增床號）照舊排在房間下緣。寬度小的床格分兩行寫。 */
+   加床疏散圖上沒有磁鐵，放在房內空位。沒列到的床（新增床號）照舊排在房間下緣。寬度小的床格分兩行寫。 */
 function planPos(f) {
   const col = (x, ys) => { const o = {}; Object.keys(ys).forEach(n => o[n] = [x, ys[n], 100]); return o; };
   const at = (w, list) => { const o = {}; Object.keys(list).forEach(n => o[n] = list[n].concat(w)); return o; };
   const five = f === "5";
   return Object.assign({
     "05": col(775, { 5: 154, 3: 210, 2: 265, 1: 325 }),
-    "03": col(897, f === "2" ? { 1: 154, 2: 210, 3: 265, 5: 325 } : f === "3" ? { 6: 142, 5: 186, 3: 232, 2: 280, 1: 328 } : { 5: 154, 3: 210, 2: 265, 1: 325 }),
-    "02": Object.assign(col(1015, { 6: 145, 5: 198, 3: 253, 2: 308 }), col(1137, { 1: 308 })),   // L 形房，1 床在右下
-    "01": col(1133, { 1: 165 }),
+    "03": col(897, f === "2" ? { 6: 104, 1: 154, 2: 210, 3: 265, 5: 325 } : f === "3" ? { 6: 142, 5: 186, 3: 232, 2: 280, 1: 328 } : { 6: 104, 5: 154, 3: 210, 2: 265, 1: 325 }),
+    "02": Object.assign(col(1015, { 7: 104, 6: 145, 5: 198, 3: 253, 2: 308 }), { 1: [1137, 308, 108] }),   // L 形房，1 床在右下
+    "01": col(1133, { 2: 115, 1: 165 }),
     "06": at(74, five ? { 1: [837, 497], 2: [837, 626], 6: [917, 497], 5: [917, 562], 3: [917, 626] }
                       : { 5: [837, 497], 6: [837, 626], 1: [917, 497], 2: [917, 562], 3: [917, 626] }),
-    "07": at(76, { 3: [999, 497], 5: [999, 562], 6: [999, 626], 1: [1082, 497], 2: [1082, 626] })
+    "07": at(76, { 3: [999, 497], 5: [999, 562], 6: [999, 626], 1: [1082, 497], 7: [1082, 562], 2: [1082, 626] })   // 7 是 3F 的加床
   }, five ? {
     "08": at(62, { 1: [58, 510], 2: [123, 510] }),
     "09": at(62, { 1: [191, 510], 2: [256, 510] })
@@ -89,6 +89,9 @@ function bedsPlan(d) {
         .concat(five ? [[127, 345, "廚房"], [319, 588, "倉庫"], [753, 594, "準備室"]] : [])
         .map(([x, y, t]) => `<text class="pl-lab" x="${x}" y="${y}">${t}</text>`).join("");
   }
+  // 02 房是 L 形（延伸到 01 房下面），底圖畫成長方形：剪一塊 02 房的地板補上，再畫外牆
+  if (art) s += `<svg x="1069" y="221" width="122" height="148" viewBox="975 250 80 100" preserveAspectRatio="none"><image href="../assets/tour/${art}.webp" x="14" y="${PLAN_Y}" width="1283" height="${1024 / PLAN_S}"/></svg>`
+    + `<path class="pl-wall" d="M1074 219H1191V369H1067"/>`;
   Object.keys(rooms).forEach(no => {
     const [x, y, w, h] = rooms[no], room = f + no, beds = d.beds.filter(b => b.room === room);
     s += `${art ? "" : `<rect class="pl-room" x="${x}" y="${y}" width="${w}" height="${h}"/>`}<text class="pl-no" x="${x + 8}" y="${y + 22}">${room}</text>`;
@@ -106,7 +109,7 @@ function bedsPlan(d) {
       }
       const label = b.name || (b.reserved ? "預 " + b.reserved : "") || (b.sex ? (b.sex === "皆可" ? "皆可" : b.sex + "床") : "空床") + (b.note ? "＊" : "");
       const text = bh > 28
-        ? `<text x="${bx + 9}" y="${by + 17}">${esc(b.no)}</text><text x="${bx + 9}" y="${by + 36}">${esc(label.slice(0, 4))}</text>`
+        ? `<text x="${bx + 5}" y="${by + 17}">${esc(b.no)}</text><text x="${bx + 5}" y="${by + 36}">${esc(label.slice(0, 4))}</text>`
         : `<text x="${bx + (b.id.endsWith("02-1") ? 5 : 10)}" y="${by + 19}">${esc(b.id.endsWith("02-1") ? b.id : b.no)} ${esc(label.slice(0, 4))}</text>`;
       s += `<g class="pl-bed st-${b.status}${bedMatch(b) ? "" : " dim"}" role="button" tabindex="0" onclick="bedsShow('${esc(b.id)}')" onkeydown="if(event.key==='Enter')bedsShow('${esc(b.id)}')"><title>${esc(b.id + " " + BED_LABEL[b.status])}</title>`
         + `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="5"/>${b.extra ? `<rect class="pl-extra" x="${bx}" y="${by}" width="6" height="${bh}"/>` : ""}`
