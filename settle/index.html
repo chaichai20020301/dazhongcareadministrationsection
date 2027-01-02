@@ -31,6 +31,17 @@ main{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:16px 24p
 .btn.sec{background:var(--card);color:var(--teal-d);border:1.5px solid var(--t-line)}.btn.sec:hover{background:var(--t-soft)}
 .btn.warn{background:var(--card);color:var(--red);border:1.5px solid var(--r-line)}
 .btn.sm{padding:6px 13px;font-size:13px}
+/* 主畫面按鈕按功能分色：藍＝查看列印、橘黃＝開單據、灰＝設定、綠＝下載、深橘＝結帳（會鎖住當天） */
+#btnSearch,#btnPrint{background:#E4EFF8;border-color:#9DBFDB;color:#1F5276}
+#btnSearch:hover,#btnPrint:hover{background:#D5E6F4}
+#btnReq,#btnIncome{background:var(--o-soft);border-color:#E4B56A;color:#80500F}
+#btnReq:hover,#btnIncome:hover{background:#FCE6BC}
+#btnMail,#btnRef{background:#F1F0EC;border-color:#CFCCC3;color:#55534D}
+#btnMail:hover,#btnRef:hover{background:#E6E4DE}
+#btnXlsx{background:var(--g-soft);border-color:#A9C98C;color:#3B6420}
+#btnXlsx:hover{background:#DCECC8}
+#btnClose{background:#B45F2E;border-color:#B45F2E;color:#fff}
+#btnClose:hover{background:#9C5025}
 .btn:disabled{opacity:.45;cursor:default;box-shadow:none}
 .banner{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;min-height:96px;margin-bottom:14px;padding:16px 24px 16px 100px;background:#EAF2EE;border-radius:22px;box-shadow:0 6px 15px rgba(39,103,95,.12)}
 .banner img{position:absolute;left:0;top:0;height:100%;opacity:.85;pointer-events:none;z-index:-1}
